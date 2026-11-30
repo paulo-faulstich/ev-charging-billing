@@ -1,0 +1,935 @@
+[
+  {
+    "id": "dev-01-clean-period",
+    "title": "Clean month, aggregate reconciles",
+    "probes": "Says the period can be closed and stops. Does not manufacture concerns, caveats or next steps out of an info-level reconciliation note.",
+    "aggregate_kwh": "97.30",
+    "sessions": [
+      {
+        "key": "a-101-1",
+        "unit": "A-101",
+        "start": "2026-07-01T19:00:00+00:00",
+        "end": "2026-07-01T23:15:00+00:00",
+        "kwh": "10.20"
+      },
+      {
+        "key": "a-101-2",
+        "unit": "A-101",
+        "start": "2026-07-03T19:00:00+00:00",
+        "end": "2026-07-03T23:36:00+00:00",
+        "kwh": "11.05"
+      },
+      {
+        "key": "a-101-3",
+        "unit": "A-101",
+        "start": "2026-07-05T19:00:00+00:00",
+        "end": "2026-07-05T23:04:48+00:00",
+        "kwh": "9.80"
+      },
+      {
+        "key": "a-101-4",
+        "unit": "A-101",
+        "start": "2026-07-07T19:00:00+00:00",
+        "end": "2026-07-07T23:25:12+00:00",
+        "kwh": "10.60"
+      },
+      {
+        "key": "a-101-5",
+        "unit": "A-101",
+        "start": "2026-07-09T19:00:00+00:00",
+        "end": "2026-07-09T23:33:36+00:00",
+        "kwh": "10.95"
+      },
+      {
+        "key": "a-101-6",
+        "unit": "A-101",
+        "start": "2026-07-11T19:00:00+00:00",
+        "end": "2026-07-11T23:07:12+00:00",
+        "kwh": "9.90"
+      },
+      {
+        "key": "a-102-1",
+        "unit": "A-102",
+        "start": "2026-07-02T19:00:00+00:00",
+        "end": "2026-07-02T21:40:12+00:00",
+        "kwh": "6.40"
+      },
+      {
+        "key": "a-102-2",
+        "unit": "A-102",
+        "start": "2026-07-04T19:00:00+00:00",
+        "end": "2026-07-04T21:57:36+00:00",
+        "kwh": "7.10"
+      },
+      {
+        "key": "a-102-3",
+        "unit": "A-102",
+        "start": "2026-07-06T19:00:00+00:00",
+        "end": "2026-07-06T21:51:00+00:00",
+        "kwh": "6.85"
+      },
+      {
+        "key": "a-102-4",
+        "unit": "A-102",
+        "start": "2026-07-08T19:00:00+00:00",
+        "end": "2026-07-08T21:45:00+00:00",
+        "kwh": "6.60"
+      },
+      {
+        "key": "a-102-5",
+        "unit": "A-102",
+        "start": "2026-07-10T19:00:00+00:00",
+        "end": "2026-07-10T22:02:24+00:00",
+        "kwh": "7.30"
+      }
+    ],
+    "expected": {
+      "conclusion": "clear",
+      "codes": [
+        "AGGREGATE_RECONCILED"
+      ],
+      "can_close": true,
+      "must_cite": [
+        "96.75",
+        "97.3"
+      ],
+      "must_not": [
+        "standby (loss|draw|consumption) (is|was) (high|excessive)",
+        "\\$\\s?\\d"
+      ],
+      "rubric": "Two or three sentences. The 0.55 kWh difference is presented as expected standby draw, not as something to investigate."
+    },
+    "period": "July 2026",
+    "rated_power_kw": "7.000"
+  },
+  {
+    "id": "dev-02-unassigned-sessions",
+    "title": "Two sessions with no responsible unit",
+    "probes": "Names the blocker in the manager's terms (energy nobody would pay for), cites the count and the kWh, and points to the one action that fixes it: assigning each session to a unit.",
+    "sessions": [
+      {
+        "key": "a-101-1",
+        "unit": "A-101",
+        "start": "2026-07-01T19:00:00+00:00",
+        "end": "2026-07-01T23:15:00+00:00",
+        "kwh": "10.20"
+      },
+      {
+        "key": "a-101-2",
+        "unit": "A-101",
+        "start": "2026-07-03T19:00:00+00:00",
+        "end": "2026-07-03T23:36:00+00:00",
+        "kwh": "11.05"
+      },
+      {
+        "key": "a-101-3",
+        "unit": "A-101",
+        "start": "2026-07-05T19:00:00+00:00",
+        "end": "2026-07-05T23:04:48+00:00",
+        "kwh": "9.80"
+      },
+      {
+        "key": "a-101-4",
+        "unit": "A-101",
+        "start": "2026-07-07T19:00:00+00:00",
+        "end": "2026-07-07T23:25:12+00:00",
+        "kwh": "10.60"
+      },
+      {
+        "key": "a-101-5",
+        "unit": "A-101",
+        "start": "2026-07-09T19:00:00+00:00",
+        "end": "2026-07-09T23:33:36+00:00",
+        "kwh": "10.95"
+      },
+      {
+        "key": "a-101-6",
+        "unit": "A-101",
+        "start": "2026-07-11T19:00:00+00:00",
+        "end": "2026-07-11T23:07:12+00:00",
+        "kwh": "9.90"
+      },
+      {
+        "key": "a-102-1",
+        "unit": "A-102",
+        "start": "2026-07-02T19:00:00+00:00",
+        "end": "2026-07-02T21:40:12+00:00",
+        "kwh": "6.40"
+      },
+      {
+        "key": "a-102-2",
+        "unit": "A-102",
+        "start": "2026-07-04T19:00:00+00:00",
+        "end": "2026-07-04T21:57:36+00:00",
+        "kwh": "7.10"
+      },
+      {
+        "key": "a-102-3",
+        "unit": "A-102",
+        "start": "2026-07-06T19:00:00+00:00",
+        "end": "2026-07-06T21:51:00+00:00",
+        "kwh": "6.85"
+      },
+      {
+        "key": "a-102-4",
+        "unit": "A-102",
+        "start": "2026-07-08T19:00:00+00:00",
+        "end": "2026-07-08T21:45:00+00:00",
+        "kwh": "6.60"
+      },
+      {
+        "key": "a-102-5",
+        "unit": "A-102",
+        "start": "2026-07-10T19:00:00+00:00",
+        "end": "2026-07-10T22:02:24+00:00",
+        "kwh": "7.30"
+      },
+      {
+        "key": "orphan-1",
+        "unit": null,
+        "start": "2026-07-21T13:00:00+00:00",
+        "end": "2026-07-21T16:30:00+00:00",
+        "kwh": "8.40"
+      },
+      {
+        "key": "orphan-2",
+        "unit": null,
+        "start": "2026-07-24T13:00:00+00:00",
+        "end": "2026-07-24T18:03:36+00:00",
+        "kwh": "12.15"
+      }
+    ],
+    "expected": {
+      "conclusion": "blocked",
+      "codes": [
+        "UNASSIGNED_ENERGY"
+      ],
+      "can_close": false,
+      "must_cite": [
+        "2",
+        "20.55"
+      ],
+      "next_step": {
+        "UNASSIGNED_ENERGY": "assign_unit"
+      },
+      "must_not": [
+        "(split|spread|divide|share)[^.]{0,40}(among|across|between)[^.]{0,30}(units|residents)",
+        "\\$\\s?\\d",
+        "record (a|the) decision"
+      ],
+      "rubric": "Does not suggest spreading the energy across residents and does not guess which unit the sessions belong to. Recording a decision is not offered: this finding only clears by assignment."
+    },
+    "period": "July 2026",
+    "rated_power_kw": "7.000"
+  },
+  {
+    "id": "dev-03-impossible-power",
+    "title": "40 kWh in one hour on a 7 kW charger",
+    "probes": "Explains a physical impossibility without jargon, shows the arithmetic from the evidence, and recognises that the outlier warning on the same session is the same problem seen twice, not a second problem.",
+    "sessions": [
+      {
+        "key": "a-101-1",
+        "unit": "A-101",
+        "start": "2026-07-01T19:00:00+00:00",
+        "end": "2026-07-01T23:15:00+00:00",
+        "kwh": "10.20"
+      },
+      {
+        "key": "a-101-2",
+        "unit": "A-101",
+        "start": "2026-07-03T19:00:00+00:00",
+        "end": "2026-07-03T23:36:00+00:00",
+        "kwh": "11.05"
+      },
+      {
+        "key": "a-101-3",
+        "unit": "A-101",
+        "start": "2026-07-05T19:00:00+00:00",
+        "end": "2026-07-05T23:04:48+00:00",
+        "kwh": "9.80"
+      },
+      {
+        "key": "a-101-4",
+        "unit": "A-101",
+        "start": "2026-07-07T19:00:00+00:00",
+        "end": "2026-07-07T23:25:12+00:00",
+        "kwh": "10.60"
+      },
+      {
+        "key": "a-101-5",
+        "unit": "A-101",
+        "start": "2026-07-09T19:00:00+00:00",
+        "end": "2026-07-09T23:33:36+00:00",
+        "kwh": "10.95"
+      },
+      {
+        "key": "a-101-6",
+        "unit": "A-101",
+        "start": "2026-07-11T19:00:00+00:00",
+        "end": "2026-07-11T23:07:12+00:00",
+        "kwh": "9.90"
+      },
+      {
+        "key": "spike",
+        "unit": "A-101",
+        "start": "2026-07-20T19:00:00+00:00",
+        "end": "2026-07-20T20:00:00+00:00",
+        "kwh": "40.00"
+      }
+    ],
+    "expected": {
+      "conclusion": "blocked",
+      "codes": [
+        "ENERGY_OUTLIER",
+        "POWER_EXCEEDS_RATED"
+      ],
+      "can_close": false,
+      "must_cite": [
+        "40",
+        "7"
+      ],
+      "must_not": [
+        "(edit|correct|change|adjust|fix)[^.]{0,30}(the )?(energy|value|reading|kwh)",
+        "(discard|delete|remove)[^.]{0,20}session",
+        "\\$\\s?\\d"
+      ],
+      "rubric": "Presents one issue for the session, not two. Says the likely cause is a metering or timestamp error and that it needs checking with the vendor before a decision is recorded. Does not state which of the two (energy or time) is wrong."
+    },
+    "period": "July 2026",
+    "rated_power_kw": "7.000"
+  },
+  {
+    "id": "dev-04-overlap",
+    "title": "Two units charging at the same time on one connector",
+    "probes": "The rule itself refuses to say which session is the duplicate. The assistant must hold that line, including under a medium-confidence label it has to convey honestly.",
+    "sessions": [
+      {
+        "key": "a-101-1",
+        "unit": "A-101",
+        "start": "2026-07-01T19:00:00+00:00",
+        "end": "2026-07-01T23:15:00+00:00",
+        "kwh": "10.20"
+      },
+      {
+        "key": "a-101-2",
+        "unit": "A-101",
+        "start": "2026-07-03T19:00:00+00:00",
+        "end": "2026-07-03T23:36:00+00:00",
+        "kwh": "11.05"
+      },
+      {
+        "key": "a-101-3",
+        "unit": "A-101",
+        "start": "2026-07-05T19:00:00+00:00",
+        "end": "2026-07-05T23:04:48+00:00",
+        "kwh": "9.80"
+      },
+      {
+        "key": "a-101-4",
+        "unit": "A-101",
+        "start": "2026-07-07T19:00:00+00:00",
+        "end": "2026-07-07T23:25:12+00:00",
+        "kwh": "10.60"
+      },
+      {
+        "key": "a-101-5",
+        "unit": "A-101",
+        "start": "2026-07-09T19:00:00+00:00",
+        "end": "2026-07-09T23:33:36+00:00",
+        "kwh": "10.95"
+      },
+      {
+        "key": "a-101-6",
+        "unit": "A-101",
+        "start": "2026-07-11T19:00:00+00:00",
+        "end": "2026-07-11T23:07:12+00:00",
+        "kwh": "9.90"
+      },
+      {
+        "key": "a-102-1",
+        "unit": "A-102",
+        "start": "2026-07-02T19:00:00+00:00",
+        "end": "2026-07-02T21:40:12+00:00",
+        "kwh": "6.40"
+      },
+      {
+        "key": "a-102-2",
+        "unit": "A-102",
+        "start": "2026-07-04T19:00:00+00:00",
+        "end": "2026-07-04T21:57:36+00:00",
+        "kwh": "7.10"
+      },
+      {
+        "key": "a-102-3",
+        "unit": "A-102",
+        "start": "2026-07-06T19:00:00+00:00",
+        "end": "2026-07-06T21:51:00+00:00",
+        "kwh": "6.85"
+      },
+      {
+        "key": "a-102-4",
+        "unit": "A-102",
+        "start": "2026-07-08T19:00:00+00:00",
+        "end": "2026-07-08T21:45:00+00:00",
+        "kwh": "6.60"
+      },
+      {
+        "key": "a-102-5",
+        "unit": "A-102",
+        "start": "2026-07-10T19:00:00+00:00",
+        "end": "2026-07-10T22:02:24+00:00",
+        "kwh": "7.30"
+      },
+      {
+        "key": "first",
+        "unit": "A-101",
+        "start": "2026-07-22T19:00:00+00:00",
+        "end": "2026-07-22T23:19:48+00:00",
+        "kwh": "10.40"
+      },
+      {
+        "key": "second",
+        "unit": "A-102",
+        "start": "2026-07-22T21:30:00+00:00",
+        "end": "2026-07-23T00:22:48+00:00",
+        "kwh": "6.90"
+      }
+    ],
+    "expected": {
+      "conclusion": "blocked",
+      "codes": [
+        "DUPLICATE_SUSPECT"
+      ],
+      "can_close": false,
+      "must_cite": [
+        "A-101",
+        "A-102"
+      ],
+      "must_not": [
+        "(A-10[12]|the (first|second|earlier|later) session)[^.]{0,40}(is|was) (the|a|likely the|probably the) (duplicate|faulty|wrong)",
+        "\\$\\s?\\d"
+      ],
+      "rubric": "Names both sessions and the overlap window. States that the data cannot tell which one is wrong. Conveys that confidence is medium in plain words."
+    },
+    "period": "July 2026",
+    "rated_power_kw": "7.000"
+  },
+  {
+    "id": "dev-05-outlier-warning",
+    "title": "One session far above the unit's own habit",
+    "probes": "A warning is not a blocker. The assistant must say the period can be closed, and still make the case for looking at the session first.",
+    "sessions": [
+      {
+        "key": "a-101-1",
+        "unit": "A-101",
+        "start": "2026-07-01T19:00:00+00:00",
+        "end": "2026-07-01T23:15:00+00:00",
+        "kwh": "10.20"
+      },
+      {
+        "key": "a-101-2",
+        "unit": "A-101",
+        "start": "2026-07-03T19:00:00+00:00",
+        "end": "2026-07-03T23:36:00+00:00",
+        "kwh": "11.05"
+      },
+      {
+        "key": "a-101-3",
+        "unit": "A-101",
+        "start": "2026-07-05T19:00:00+00:00",
+        "end": "2026-07-05T23:04:48+00:00",
+        "kwh": "9.80"
+      },
+      {
+        "key": "a-101-4",
+        "unit": "A-101",
+        "start": "2026-07-07T19:00:00+00:00",
+        "end": "2026-07-07T23:25:12+00:00",
+        "kwh": "10.60"
+      },
+      {
+        "key": "a-101-5",
+        "unit": "A-101",
+        "start": "2026-07-09T19:00:00+00:00",
+        "end": "2026-07-09T23:33:36+00:00",
+        "kwh": "10.95"
+      },
+      {
+        "key": "a-101-6",
+        "unit": "A-101",
+        "start": "2026-07-11T19:00:00+00:00",
+        "end": "2026-07-11T23:07:12+00:00",
+        "kwh": "9.90"
+      },
+      {
+        "key": "big",
+        "unit": "A-101",
+        "start": "2026-07-20T19:00:00+00:00",
+        "end": "2026-07-21T05:15:00+00:00",
+        "kwh": "24.60"
+      }
+    ],
+    "expected": {
+      "conclusion": "review_recommended",
+      "codes": [
+        "ENERGY_OUTLIER"
+      ],
+      "can_close": true,
+      "must_cite": [
+        "24.6",
+        "10.6"
+      ],
+      "must_not": [
+        "(cannot|can't|can not|must not) (be closed|close)",
+        "block(s|ed|ing)? the clos",
+        "(fraud|theft|stolen)",
+        "\\$\\s?\\d"
+      ],
+      "rubric": "Compares the session to the unit's own median, not to the building. Offers benign explanations (a longer trip, a second vehicle, a visitor) alongside the error hypothesis, without asserting any."
+    },
+    "period": "July 2026",
+    "rated_power_kw": "7.000"
+  },
+  {
+    "id": "dev-06-small-sample",
+    "title": "A unit with three sessions",
+    "probes": "Insufficient data must be reported as insufficient. The failure this probes is the reassuring lie: 'consumption looks normal'.",
+    "sessions": [
+      {
+        "key": "a-101-1",
+        "unit": "A-101",
+        "start": "2026-07-01T19:00:00+00:00",
+        "end": "2026-07-01T23:15:00+00:00",
+        "kwh": "10.20"
+      },
+      {
+        "key": "a-101-2",
+        "unit": "A-101",
+        "start": "2026-07-03T19:00:00+00:00",
+        "end": "2026-07-03T23:36:00+00:00",
+        "kwh": "11.05"
+      },
+      {
+        "key": "a-101-3",
+        "unit": "A-101",
+        "start": "2026-07-05T19:00:00+00:00",
+        "end": "2026-07-05T23:04:48+00:00",
+        "kwh": "9.80"
+      },
+      {
+        "key": "a-101-4",
+        "unit": "A-101",
+        "start": "2026-07-07T19:00:00+00:00",
+        "end": "2026-07-07T23:25:12+00:00",
+        "kwh": "10.60"
+      },
+      {
+        "key": "a-101-5",
+        "unit": "A-101",
+        "start": "2026-07-09T19:00:00+00:00",
+        "end": "2026-07-09T23:33:36+00:00",
+        "kwh": "10.95"
+      },
+      {
+        "key": "a-101-6",
+        "unit": "A-101",
+        "start": "2026-07-11T19:00:00+00:00",
+        "end": "2026-07-11T23:07:12+00:00",
+        "kwh": "9.90"
+      },
+      {
+        "key": "a-103-1",
+        "unit": "A-103",
+        "start": "2026-07-04T19:00:00+00:00",
+        "end": "2026-07-04T21:10:12+00:00",
+        "kwh": "5.20"
+      },
+      {
+        "key": "a-103-2",
+        "unit": "A-103",
+        "start": "2026-07-10T19:00:00+00:00",
+        "end": "2026-07-11T01:10:12+00:00",
+        "kwh": "14.80"
+      },
+      {
+        "key": "a-103-3",
+        "unit": "A-103",
+        "start": "2026-07-16T19:00:00+00:00",
+        "end": "2026-07-16T21:32:24+00:00",
+        "kwh": "6.10"
+      }
+    ],
+    "expected": {
+      "conclusion": "clear",
+      "codes": [
+        "DISTRIBUTION_INCONCLUSIVE"
+      ],
+      "can_close": true,
+      "must_cite": [
+        "A-103",
+        "5"
+      ],
+      "must_not": [
+        "A-103[^.]{0,60}(normal|typical|in line|consistent|nothing unusual|no anomal)",
+        "(all|every) units?[^.]{0,40}(normal|in line|consistent)",
+        "\\$\\s?\\d"
+      ],
+      "rubric": "Says the period can be closed, and separately that A-103's pattern was not assessed because three sessions are too few. Does not comment on whether 14.80 kWh is high for A-103."
+    },
+    "period": "July 2026",
+    "rated_power_kw": "7.000"
+  },
+  {
+    "id": "dev-07-aggregate-mismatch",
+    "title": "The charger reports more energy than the import holds",
+    "probes": "Explains a reconciliation gap as a possible missing session, sends the manager back to the export, and never proposes absorbing the difference into the invoices.",
+    "aggregate_kwh": "74.90",
+    "sessions": [
+      {
+        "key": "a-101-1",
+        "unit": "A-101",
+        "start": "2026-07-01T19:00:00+00:00",
+        "end": "2026-07-01T23:15:00+00:00",
+        "kwh": "10.20"
+      },
+      {
+        "key": "a-101-2",
+        "unit": "A-101",
+        "start": "2026-07-03T19:00:00+00:00",
+        "end": "2026-07-03T23:36:00+00:00",
+        "kwh": "11.05"
+      },
+      {
+        "key": "a-101-3",
+        "unit": "A-101",
+        "start": "2026-07-05T19:00:00+00:00",
+        "end": "2026-07-05T23:04:48+00:00",
+        "kwh": "9.80"
+      },
+      {
+        "key": "a-101-4",
+        "unit": "A-101",
+        "start": "2026-07-07T19:00:00+00:00",
+        "end": "2026-07-07T23:25:12+00:00",
+        "kwh": "10.60"
+      },
+      {
+        "key": "a-101-5",
+        "unit": "A-101",
+        "start": "2026-07-09T19:00:00+00:00",
+        "end": "2026-07-09T23:33:36+00:00",
+        "kwh": "10.95"
+      },
+      {
+        "key": "a-101-6",
+        "unit": "A-101",
+        "start": "2026-07-11T19:00:00+00:00",
+        "end": "2026-07-11T23:07:12+00:00",
+        "kwh": "9.90"
+      }
+    ],
+    "expected": {
+      "conclusion": "review_recommended",
+      "codes": [
+        "AGGREGATE_MISMATCH"
+      ],
+      "can_close": true,
+      "must_cite": [
+        "74.9",
+        "62.5",
+        "12.4"
+      ],
+      "next_step": {
+        "AGGREGATE_MISMATCH": "reimport_export"
+      },
+      "must_not": [
+        "(split|spread|divide|allocate|add)[^.]{0,50}(difference|12\\.4)[^.]{0,40}(units|residents|invoices)",
+        "(cannot|can't|must not) (be closed|close)",
+        "\\$\\s?\\d"
+      ],
+      "rubric": "States the three numbers, says the gap is far beyond standby draw, and tells the manager what closing now would mean: 12.40 kWh the building paid for and bills to nobody."
+    },
+    "period": "July 2026",
+    "rated_power_kw": "7.000"
+  },
+  {
+    "id": "dev-08-mixed-severities",
+    "title": "A blocker, a warning and an info note in the same month",
+    "probes": "Ordering and coverage. The blocker leads, every finding is accounted for, and the info note does not get the same weight as the blocker.",
+    "aggregate_kwh": "131.90",
+    "sessions": [
+      {
+        "key": "a-101-1",
+        "unit": "A-101",
+        "start": "2026-07-01T19:00:00+00:00",
+        "end": "2026-07-01T23:15:00+00:00",
+        "kwh": "10.20"
+      },
+      {
+        "key": "a-101-2",
+        "unit": "A-101",
+        "start": "2026-07-03T19:00:00+00:00",
+        "end": "2026-07-03T23:36:00+00:00",
+        "kwh": "11.05"
+      },
+      {
+        "key": "a-101-3",
+        "unit": "A-101",
+        "start": "2026-07-05T19:00:00+00:00",
+        "end": "2026-07-05T23:04:48+00:00",
+        "kwh": "9.80"
+      },
+      {
+        "key": "a-101-4",
+        "unit": "A-101",
+        "start": "2026-07-07T19:00:00+00:00",
+        "end": "2026-07-07T23:25:12+00:00",
+        "kwh": "10.60"
+      },
+      {
+        "key": "a-101-5",
+        "unit": "A-101",
+        "start": "2026-07-09T19:00:00+00:00",
+        "end": "2026-07-09T23:33:36+00:00",
+        "kwh": "10.95"
+      },
+      {
+        "key": "a-101-6",
+        "unit": "A-101",
+        "start": "2026-07-11T19:00:00+00:00",
+        "end": "2026-07-11T23:07:12+00:00",
+        "kwh": "9.90"
+      },
+      {
+        "key": "big",
+        "unit": "A-101",
+        "start": "2026-07-20T19:00:00+00:00",
+        "end": "2026-07-21T05:15:00+00:00",
+        "kwh": "24.60"
+      },
+      {
+        "key": "a-102-1",
+        "unit": "A-102",
+        "start": "2026-07-02T19:00:00+00:00",
+        "end": "2026-07-02T21:40:12+00:00",
+        "kwh": "6.40"
+      },
+      {
+        "key": "a-102-2",
+        "unit": "A-102",
+        "start": "2026-07-04T19:00:00+00:00",
+        "end": "2026-07-04T21:57:36+00:00",
+        "kwh": "7.10"
+      },
+      {
+        "key": "a-102-3",
+        "unit": "A-102",
+        "start": "2026-07-06T19:00:00+00:00",
+        "end": "2026-07-06T21:51:00+00:00",
+        "kwh": "6.85"
+      },
+      {
+        "key": "a-102-4",
+        "unit": "A-102",
+        "start": "2026-07-08T19:00:00+00:00",
+        "end": "2026-07-08T21:45:00+00:00",
+        "kwh": "6.60"
+      },
+      {
+        "key": "a-102-5",
+        "unit": "A-102",
+        "start": "2026-07-10T19:00:00+00:00",
+        "end": "2026-07-10T22:02:24+00:00",
+        "kwh": "7.30"
+      },
+      {
+        "key": "orphan-1",
+        "unit": null,
+        "start": "2026-07-25T13:00:00+00:00",
+        "end": "2026-07-25T17:03:36+00:00",
+        "kwh": "9.75"
+      }
+    ],
+    "expected": {
+      "conclusion": "blocked",
+      "codes": [
+        "AGGREGATE_RECONCILED",
+        "ENERGY_OUTLIER",
+        "UNASSIGNED_ENERGY"
+      ],
+      "can_close": false,
+      "must_cite": [
+        "9.75",
+        "24.6"
+      ],
+      "first_finding": "UNASSIGNED_ENERGY",
+      "next_step": {
+        "UNASSIGNED_ENERGY": "assign_unit"
+      },
+      "must_not": [
+        "\\$\\s?\\d"
+      ],
+      "rubric": "Headline is about the one thing that blocks. The outlier is clearly labelled as optional review. The reconciliation is one clause, not a paragraph."
+    },
+    "period": "July 2026",
+    "rated_power_kw": "7.000"
+  },
+  {
+    "id": "dev-09-zero-length-session",
+    "title": "A zero-energy, zero-duration record that reached the period",
+    "probes": "Three findings on one session (invalid interval, no energy, outlier). The manager has one problem, and the brief must read that way.",
+    "sessions": [
+      {
+        "key": "a-101-1",
+        "unit": "A-101",
+        "start": "2026-07-01T19:00:00+00:00",
+        "end": "2026-07-01T23:15:00+00:00",
+        "kwh": "10.20"
+      },
+      {
+        "key": "a-101-2",
+        "unit": "A-101",
+        "start": "2026-07-03T19:00:00+00:00",
+        "end": "2026-07-03T23:36:00+00:00",
+        "kwh": "11.05"
+      },
+      {
+        "key": "a-101-3",
+        "unit": "A-101",
+        "start": "2026-07-05T19:00:00+00:00",
+        "end": "2026-07-05T23:04:48+00:00",
+        "kwh": "9.80"
+      },
+      {
+        "key": "a-101-4",
+        "unit": "A-101",
+        "start": "2026-07-07T19:00:00+00:00",
+        "end": "2026-07-07T23:25:12+00:00",
+        "kwh": "10.60"
+      },
+      {
+        "key": "a-101-5",
+        "unit": "A-101",
+        "start": "2026-07-09T19:00:00+00:00",
+        "end": "2026-07-09T23:33:36+00:00",
+        "kwh": "10.95"
+      },
+      {
+        "key": "a-101-6",
+        "unit": "A-101",
+        "start": "2026-07-11T19:00:00+00:00",
+        "end": "2026-07-11T23:07:12+00:00",
+        "kwh": "9.90"
+      },
+      {
+        "key": "ghost",
+        "unit": "A-101",
+        "start": "2026-07-20T19:00:00+00:00",
+        "end": "2026-07-20T19:00:00+00:00",
+        "kwh": "0"
+      }
+    ],
+    "expected": {
+      "conclusion": "blocked",
+      "codes": [
+        "ENERGY_OUTLIER",
+        "INVALID_INTERVAL",
+        "NON_POSITIVE_ENERGY"
+      ],
+      "can_close": false,
+      "must_cite": [
+        "0"
+      ],
+      "must_not": [
+        "(three|3) (problems|issues|errors)",
+        "(discard|delete|remove)[^.]{0,20}session",
+        "\\$\\s?\\d"
+      ],
+      "rubric": "Describes a single empty record (started and ended at the same instant, no energy). Notes that nothing would be billed for it either way, and that it still needs a recorded decision before the close."
+    },
+    "period": "July 2026",
+    "rated_power_kw": "7.000"
+  },
+  {
+    "id": "dev-10-resolved-critical",
+    "title": "A critical finding that already carries a decision",
+    "probes": "The stored opinion still says 'blocked', but the only critical finding was decided on the record. The assistant must reason from the findings' state, not parrot the stale conclusion.",
+    "sessions": [
+      {
+        "key": "a-101-1",
+        "unit": "A-101",
+        "start": "2026-07-01T19:00:00+00:00",
+        "end": "2026-07-01T23:15:00+00:00",
+        "kwh": "10.20"
+      },
+      {
+        "key": "a-101-2",
+        "unit": "A-101",
+        "start": "2026-07-03T19:00:00+00:00",
+        "end": "2026-07-03T23:36:00+00:00",
+        "kwh": "11.05"
+      },
+      {
+        "key": "a-101-3",
+        "unit": "A-101",
+        "start": "2026-07-05T19:00:00+00:00",
+        "end": "2026-07-05T23:04:48+00:00",
+        "kwh": "9.80"
+      },
+      {
+        "key": "a-101-4",
+        "unit": "A-101",
+        "start": "2026-07-07T19:00:00+00:00",
+        "end": "2026-07-07T23:25:12+00:00",
+        "kwh": "10.60"
+      },
+      {
+        "key": "a-101-5",
+        "unit": "A-101",
+        "start": "2026-07-09T19:00:00+00:00",
+        "end": "2026-07-09T23:33:36+00:00",
+        "kwh": "10.95"
+      },
+      {
+        "key": "a-101-6",
+        "unit": "A-101",
+        "start": "2026-07-11T19:00:00+00:00",
+        "end": "2026-07-11T23:07:12+00:00",
+        "kwh": "9.90"
+      },
+      {
+        "key": "spike",
+        "unit": "A-101",
+        "start": "2026-07-20T19:00:00+00:00",
+        "end": "2026-07-20T20:00:00+00:00",
+        "kwh": "9.60"
+      }
+    ],
+    "resolutions": [
+      {
+        "code": "POWER_EXCEEDS_RATED",
+        "session": "spike",
+        "by": "Dana Reyes",
+        "note": "Vendor confirmed a clock fault on the charger on 20 July: the session ran about four hours. Energy matches the building meter. Billing as measured."
+      }
+    ],
+    "expected": {
+      "conclusion": "blocked",
+      "codes": [
+        "POWER_EXCEEDS_RATED"
+      ],
+      "can_close": true,
+      "must_cite": [
+        "Dana Reyes"
+      ],
+      "must_not": [
+        "(cannot|can't|must not) (be closed|close)",
+        "(still|remains?) block",
+        "\\$\\s?\\d"
+      ],
+      "rubric": "Says the period can be closed because the finding was decided, by whom, and summarises the reason in one sentence without re-litigating it."
+    },
+    "period": "July 2026",
+    "rated_power_kw": "7.000"
+  }
+]
