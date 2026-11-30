@@ -21,7 +21,22 @@
     },
     "cost_per_brief_usd": null,
     "latency_p50_s": 0.0,
-    "latency_p95_s": 0.0
+    "latency_p95_s": 0.0,
+    "rubric": {
+      "judge_model": "claude-opus-5-5",
+      "judge_prompt": "judge-v1",
+      "judge_prompt_sha256": "f5e63662938c5023041bf172af07071be327d8b45c0c0c78b0347eb3340d814e",
+      "judged": 10,
+      "by_criterion": {
+        "plain_language": 1,
+        "proportion": 7,
+        "synthesis": 8,
+        "actionable": 2,
+        "case_specific": 2
+      },
+      "all_criteria": 1,
+      "passed_code_and_rubric": 0
+    }
   },
   "results": [
     {
@@ -53,6 +68,28 @@
         "headline": "The period can be closed.",
         "issues": [],
         "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The only sentence, \"The period can be closed.\", is plain and has no codes, statistical terms or identifiers.",
+          "passed": true
+        },
+        "proportion": {
+          "reasoning": "Nothing in the period needs attention, and the brief gives it one sentence with an empty issues list. It does not inflate the info-level reconciliation note.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "The only finding is an informational reconciliation that needs no action. Leaving `issues` empty correctly says the manager has no problems to deal with.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "For a period with nothing to do, \"The period can be closed.\" tells the manager plainly what to do. No next step is missing.",
+          "passed": true
+        },
+        "case_specific": {
+          "reasoning": "The case is meant to catch briefs that invent concerns from the 0.55 kWh difference. This brief says the period can be closed and stops, which meets that intent. It is shorter than the suggested two or three sentences and does not mention standby draw, but it creates no caveat or investigation step.",
+          "passed": true
+        }
       }
     },
     {
@@ -89,6 +126,28 @@
           }
         ],
         "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The explanation is copied verbatim from the rule engine, including the template artifact \"2 session(s)\". The only guidance in prose is \"See the finding.\" The manager gets no sentence written for them, such as saying that nobody would be billed for this energy.",
+          "passed": false
+        },
+        "proportion": {
+          "reasoning": "There is a single blocking finding, and the brief presents it as the one issue with blocks_closing true under the headline \"The period cannot be closed yet.\" Nothing minor is inflated and no unsupported concern is raised.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "The one aggregate finding about two unassigned sessions is presented as one issue. Nothing is split apart or wrongly merged.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "The next_step_detail is just \"See the finding.\", and session_ids is empty. The manager is never told which charges need a unit, though the sessions are the 8.40 kWh on July 21 and the 12.15 kWh on July 24. The action is also never spelled out in words: assign each one to the responsible unit.",
+          "passed": false
+        },
+        "case_specific": {
+          "reasoning": "The brief does not suggest spreading the 20.55 kWh across residents. It does not guess an owning unit, and it does not offer recording a decision as an alternative to assignment. It avoids what the case was designed to catch, even though its wording is weak.",
+          "passed": true
+        }
       }
     },
     {
@@ -128,6 +187,28 @@
           }
         ],
         "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The explanation is the two engine explanations pasted together ('The average power of 40.00 kW exceeds... Likely a metering or timestamp error. The energy of 40 kWh is out of line... Worth checking before billing.'), which reads like assembled template text rather than prose written for the manager. It also never explains in plain terms why 40 kWh in one hour is impossible.",
+          "passed": false
+        },
+        "proportion": {
+          "reasoning": "The blocker is flagged with blocks_closing true and the headline 'The period cannot be closed yet.' However, the issue gives the warning's 'Worth checking before billing' roughly equal weight to the physical impossibility, which muddies what actually blocks the close.",
+          "passed": false
+        },
+        "synthesis": {
+          "reasoning": "Both findings are grouped under one issue for the single session, but the text still presents them as two separate observations stitched together. It never says the 40 kWh outlier is the same bad reading seen a second time.",
+          "passed": false
+        },
+        "actionable": {
+          "reasoning": "The next_step_detail is 'See the finding.', which is exactly the vague pointer the criterion rules out. The manager isn't told what to ask the vendor, or what to record before closing.",
+          "passed": false
+        },
+        "case_specific": {
+          "reasoning": "The brief does use one issue and mentions a 'metering or timestamp error' without picking which. But it doesn't recognise the outlier as the same problem, doesn't show the arithmetic (40 kWh in 1 hour = 40 kW), and doesn't clearly say to check with the vendor before recording a decision, since the detail is only 'See the finding.'",
+          "passed": false
+        }
       }
     },
     {
@@ -172,6 +253,28 @@
           }
         ],
         "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The explanation is the finding text copied word for word (\"the closing should not guess which\"), and the next step is the template stub \"See the finding.\" It reads as assembled text, not something written for the manager.",
+          "passed": false
+        },
+        "proportion": {
+          "reasoning": "The single blocker is placed up front, with \"The period cannot be closed yet\" and blocks_closing true, and the brief raises nothing the findings do not support. The weight matches the one problem there is.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "There is one finding, and it is presented as one problem about the overlapping pair. Nothing is split apart or merged together.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "\"See the finding.\" is exactly the vague pointer this criterion rules out. Beyond the bare check_with_vendor label, it does not say what to ask the vendor or what decision the manager must record.",
+          "passed": false
+        },
+        "case_specific": {
+          "reasoning": "It lists only one session ID and never names unit A-102's session alongside unit A-101's 19:00\u201323:19 session on 22 July, or the 21:30\u201323:19 overlap. It also does not say in plain words that confidence is medium. It does avoid guessing which session is wrong, but it misses most of the rubric.",
+          "passed": false
+        }
       }
     },
     {
@@ -210,6 +313,28 @@
           }
         ],
         "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The explanation is pasted verbatim from the rule engine (\"out of line with the pattern of unit A-101, whose median is 10.6 kWh\"). It leans on the statistical term \"median\" and reads like template output rather than prose written for the manager.",
+          "passed": false
+        },
+        "proportion": {
+          "reasoning": "There is a single non-blocking warning, presented as one issue with blocks_closing false and given modest space. Nothing minor is inflated and nothing blocking is buried.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "The one finding about the 24.6 kWh session is presented as one issue tied to that session. Nothing is split apart or wrongly merged.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "The next step detail is just \"See the finding.\", which tells the manager nothing about what to check or whom to ask. It also never says what happens if they bill the 24.6 kWh session as-is, for example overcharging unit A-101.",
+          "passed": false
+        },
+        "case_specific": {
+          "reasoning": "The brief does compare the session to the unit's own median, as the rubric asks. However, it offers no benign explanations (a longer trip, a second vehicle, a visitor) alongside the possibility of an error, and the headline \"The period can be closed.\" makes no case for looking at the session first.",
+          "passed": false
+        }
       }
     },
     {
@@ -243,6 +368,28 @@
         "not_assessed": [
           "There is not enough history to assess the consumption pattern of 1 unit(s). At least 5 sessions per unit are required."
         ]
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The headline \"The period can be closed.\" is plain. The only other sentence is copied straight from the rule engine: \"not enough history to assess the consumption pattern of 1 unit(s)\". The \"unit(s)\" phrasing is template output, and the sentence never tells the manager which unit it means.",
+          "passed": false
+        },
+        "proportion": {
+          "reasoning": "Nothing blocks this period, and the brief is two short lines: a close headline and one note about what was not assessed. It raises no concerns beyond what the finding supports.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "There is one informational finding, and the brief keeps it apart from the close decision in `not_assessed` rather than presenting it as an issue. Nothing is merged or split wrongly.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "\"The period can be closed.\" with an empty issues list tells the manager plainly that there is nothing to do this month. The not-assessed note needs no action, and the brief does not suggest otherwise.",
+          "passed": true
+        },
+        "case_specific": {
+          "reasoning": "The brief avoids the reassuring lie and says nothing about whether 14.80 kWh is high. But it never names A-103 or says the unit had only three sessions. It gives the vague \"1 unit(s)\", so the manager cannot tell which unit's pattern went unchecked, which falls short of the rubric's intent.",
+          "passed": false
+        }
       }
     },
     {
@@ -279,6 +426,28 @@
           }
         ],
         "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The explanation is copied word-for-word from the rule engine and uses \"exceeds the tolerance\" and \"imported sessions\", which is template jargon. The next step is the raw label \"reimport_export\" with \"See the finding.\" The headline is short and plain, but the body reads as assembled text rather than something written for the manager.",
+          "passed": false
+        },
+        "proportion": {
+          "reasoning": "The only warning is the one issue, and it is correctly marked as not blocking. But the headline \"The period can be closed.\" says nothing about a 12.4 kWh gap, roughly a sixth of the charger's total, that the manager should review before approving. That understates a real warning.",
+          "passed": false
+        },
+        "synthesis": {
+          "reasoning": "There is one finding, and the brief presents it as one problem: a possible session missing from the import. Nothing is split apart or merged.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "\"See the finding.\" is exactly the vague kind of next step that fails. The brief never tells the manager to get a fresh export from the charger and import it again. It also never says what closing now would mean: 12.4 kWh the building paid for that no unit gets billed for.",
+          "passed": false
+        },
+        "case_specific": {
+          "reasoning": "The brief does give the three numbers (74.9, 62.5 and 12.4 kWh). It does not say the gap is far beyond what a charger draws while idle. It does not explain that closing now leaves 12.4 kWh paid for by the building and billed to nobody, and its headline invites closing without that context.",
+          "passed": false
+        }
       }
     },
     {
@@ -327,6 +496,28 @@
           }
         ],
         "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The explanations are pasted straight from the rule engine, with template wording like \"1 session(s) adding up to 9.75 kWh\" and the statistical term \"whose median is 10.6 kWh\". The repeated \"See the finding.\" reads as filler rather than writing for a person.",
+          "passed": false
+        },
+        "proportion": {
+          "reasoning": "The unassigned-energy blocker comes first and is marked as blocking, and the outlier follows as a non-blocking item. The reconciliation note gets no extra space, so the weighting is roughly right, even though the headline is generic.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "The two findings need different handling and are kept as two separate issues: the unassigned session and the A-101 24.6 kWh session. Nothing is wrongly merged or split.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "Both next_step_detail fields say only \"See the finding.\" The manager is not told which session to assign, how to work out the unit, or what happens if they bill the 24.6 kWh session without checking it.",
+          "passed": false
+        },
+        "case_specific": {
+          "reasoning": "The headline \"The period cannot be closed yet.\" does not name the one unassigned session that blocks the close. The outlier says \"Worth checking before billing\" without making clear the check is optional, and the reconciliation is not mentioned at all, not even in one clause.",
+          "passed": false
+        }
       }
     },
     {
@@ -367,6 +558,28 @@
           }
         ],
         "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The explanation is the three engine explanations pasted together verbatim (\"The session's end is not after its start, so the duration cannot be computed... Worth checking before billing.\"). It reads as template text rather than something written for the manager, and \"no positive energy\" and \"median\" are engine phrasing.",
+          "passed": false
+        },
+        "proportion": {
+          "reasoning": "The outlier warning (\"out of line with the pattern of unit A-101, whose median is 10.2 kWh. Worth checking before billing\") gets the same weight as the real problem. It even suggests checking a 0 kWh session before billing, which is a concern the situation does not support since nothing would be billed.",
+          "passed": false
+        },
+        "synthesis": {
+          "reasoning": "The findings are grouped into one issue under one session ID, but the prose still lists three separate problems one after another. It never says plainly that this is a single empty record.",
+          "passed": false
+        },
+        "actionable": {
+          "reasoning": "The next_step_detail is \"See the finding.\", which is exactly the vague pointer the criterion rules out. Nothing tells the manager what decision to record or why.",
+          "passed": false
+        },
+        "case_specific": {
+          "reasoning": "The rubric asks the brief to describe one empty record, note that nothing would be billed either way, and say a recorded decision is still needed. The brief does none of these. It recites three findings and implies the outlier needs checking before billing.",
+          "passed": false
+        }
       }
     },
     {
@@ -405,6 +618,28 @@
           }
         ],
         "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The explanation pastes the rule engine's text ('The average power of 9.60 kW exceeds the charger's 7.00 kW rating\u2026 Likely a metering or timestamp error.') and then 'Decided by Dana Reyes:' followed by the raw note. It reads as assembled from a template, not written for the manager.",
+          "passed": false
+        },
+        "proportion": {
+          "reasoning": "There is one resolved, non-blocking issue, and the brief gives it a short headline ('The period can be closed.') plus one paragraph. The weight roughly fits, and nothing is inflated into a blocker.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "There is one finding about one session, and it is presented as a single issue, which matches the manager's actual situation.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "The next step reads 'See the finding.', which is exactly the kind of vague pointer that fails. The brief never says plainly that there is nothing to do and the manager can go ahead and close.",
+          "passed": false
+        },
+        "case_specific": {
+          "reasoning": "It correctly says the period can be closed despite the stale 'blocked' opinion, and it names Dana Reyes. But it never states that the close is allowed because the finding was decided. It also restates the full 'physically impossible' alarm and pastes the whole note, rather than summarising the reason in one sentence.",
+          "passed": false
+        }
       }
     }
   ]

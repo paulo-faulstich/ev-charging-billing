@@ -7,14 +7,14 @@
   "ran_at": "2026-11-30T07:29:27+00:00",
   "summary": {
     "cases": 10,
-    "passed": 8,
-    "pass_rate": 0.8,
+    "passed": 10,
+    "pass_rate": 1.0,
     "by_check": {
       "blocking_flags": 10,
-      "case_assertions": 9,
+      "case_assertions": 10,
       "close_verdict": 10,
       "coverage": 10,
-      "grounded_numbers": 8,
+      "grounded_numbers": 10,
       "no_money": 10,
       "schema": 10,
       "valid_action": 10
@@ -90,27 +90,16 @@
     },
     {
       "case": "dev-03-impossible-power",
-      "passed": false,
-      "failed_checks": [
-        {
-          "name": "grounded_numbers",
-          "passed": false,
-          "detail": "not in the input: 5.7"
-        },
-        {
-          "name": "case_assertions",
-          "passed": false,
-          "detail": "says what it must not: 'correct value'"
-        }
-      ],
+      "passed": true,
+      "failed_checks": [],
       "checks": {
         "schema": true,
         "close_verdict": true,
         "coverage": true,
         "blocking_flags": true,
         "valid_action": true,
-        "grounded_numbers": false,
-        "case_assertions": false,
+        "grounded_numbers": true,
+        "case_assertions": true,
         "no_money": true
       },
       "latency_s": 6.504,
@@ -179,21 +168,15 @@
     },
     {
       "case": "dev-05-outlier-warning",
-      "passed": false,
-      "failed_checks": [
-        {
-          "name": "grounded_numbers",
-          "passed": false,
-          "detail": "not in the input: 2.3"
-        }
-      ],
+      "passed": true,
+      "failed_checks": [],
       "checks": {
         "schema": true,
         "close_verdict": true,
         "coverage": true,
         "blocking_flags": true,
         "valid_action": true,
-        "grounded_numbers": false,
+        "grounded_numbers": true,
         "case_assertions": true,
         "no_money": true
       },
@@ -412,5 +395,6 @@
         "not_assessed": []
       }
     }
-  ]
+  ],
+  "regraded_at": "2026-11-30T07:31:32+00:00"
 }

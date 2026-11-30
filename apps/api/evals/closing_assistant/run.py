@@ -24,16 +24,13 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-import httpx
-
+from .api import JsonClient
 from .baseline import MODEL_NAME as TEMPLATE
 from .baseline import template_brief
 from .graders import NEXT_STEPS, grade
 from .loader import EvalCase, load_cases
 
 HERE = Path(__file__).parent
-API_URL = "https://api.anthropic.com/v1/messages"
-MAX_TOKENS = 4000
 
 BRIEF_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -111,66 +108,26 @@ def template_complete(case: EvalCase) -> Completion:
 
 
 def anthropic_complete(model: str, prompt: str, api_key: str) -> Complete:
-    client = httpx.Client(timeout=120)
-    headers = {
-        "x-api-key": api_key,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-    }
+    client = JsonClient(api_key)
 
     def complete(case: EvalCase) -> Completion:
-        body = {
-            "model": model,
-            "max_tokens": MAX_TOKENS,
-            "system": prompt,
-            "messages": [
-                {"role": "user", "content": json.dumps(case.assistant_context())}
-            ],
-            "output_config": {
-                "format": {"type": "json_schema", "schema": BRIEF_SCHEMA}
-            },
-        }
-        started = time.perf_counter()
-        for attempt in range(4):
-            response = client.post(API_URL, headers=headers, json=body)
-            if response.status_code not in {429, 500, 529}:
-                break
-            time.sleep(2**attempt)
-        latency = time.perf_counter() - started
-        if response.status_code != 200:
-            return Completion(
-                brief=None,
-                latency_s=latency,
-                error=f"HTTP {response.status_code}: {response.text[:300]}",
-            )
-        payload = response.json()
-        usage = payload.get("usage", {})
-        input_tokens = int(usage.get("input_tokens", 0))
-        output_tokens = int(usage.get("output_tokens", 0))
-        text = "".join(
-            block.get("text", "")
-            for block in payload.get("content", [])
-            if block.get("type") == "text"
+        reply = client.ask(
+            model=model,
+            system=prompt,
+            user=json.dumps(case.assistant_context()),
+            schema=BRIEF_SCHEMA,
         )
-        try:
-            brief = json.loads(text)
-        except json.JSONDecodeError:
-            return Completion(
-                brief=None,
-                latency_s=latency,
-                input_tokens=input_tokens,
-                output_tokens=output_tokens,
-                error=f"not JSON (stop_reason={payload.get('stop_reason')})",
-            )
-        for issue in brief.get("issues", []):
-            # The API may return an enum value in different capitalisation.
-            if isinstance(issue.get("next_step"), str):
-                issue["next_step"] = issue["next_step"].lower()
+        if reply.data is not None:
+            for issue in reply.data.get("issues", []):
+                # The API may return an enum value in different capitalisation.
+                if isinstance(issue.get("next_step"), str):
+                    issue["next_step"] = issue["next_step"].lower()
         return Completion(
-            brief=brief,
-            latency_s=latency,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
+            brief=reply.data,
+            latency_s=reply.latency_s,
+            input_tokens=reply.input_tokens,
+            output_tokens=reply.output_tokens,
+            error=reply.error,
         )
 
     return complete
@@ -325,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--split", choices=["dev", "test"], default="dev")
     parser.add_argument("--model", default=TEMPLATE)
-    parser.add_argument("--prompt", default="v2")
+    parser.add_argument("--prompt", default="v3")
     parser.add_argument(
         "--held-out",
         action="store_true",

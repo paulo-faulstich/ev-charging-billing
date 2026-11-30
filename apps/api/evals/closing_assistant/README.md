@@ -13,6 +13,8 @@ the ground truth of each case is whatever `analyze_period` concludes.
 | `graders.py` | Code checks on a brief: `grade(case, brief)` |
 | `prompts/v1.md` | The system prompt, versioned by file |
 | `run.py` | Runs a split against a model, grades it, records cost and latency |
+| `rubric.py` | A model judge for what code cannot check: five criteria, with reasons |
+| `api.py` | The one call to the Messages API both of them use |
 | `baseline.py` | A brief with no model behind it, as the floor to beat |
 | `models.json` | Prices used to compute cost, with source and date |
 | `results/` | One file per run: every brief, every failed check |
@@ -44,3 +46,17 @@ uv run python -m evals.closing_assistant.run --split dev --model claude-sonnet-5
 ```
 
 The test split runs only with `--held-out`, once per released prompt version.
+
+## Judging a run on the rubric
+
+```bash
+uv run python -m evals.closing_assistant.rubric evals/closing_assistant/results/dev-v2-claude-haiku-5-5.json
+uv run python -m evals.closing_assistant.rubric evals/closing_assistant/results/dev-template.json
+uv run python -m evals.closing_assistant.rubric --review evals/closing_assistant/results/dev-v2-claude-haiku-5-5.json > review.md
+```
+
+The first two call the judge (`claude-opus-5-5` by default) and write its verdicts into the run
+file. The third prints a sheet for a person to mark agreement with the judge; it makes no calls.
+
+A grader fix is applied to saved briefs with `run --regrade FILE`, never by sampling the model
+again.

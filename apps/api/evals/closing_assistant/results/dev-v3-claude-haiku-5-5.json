@@ -1,0 +1,641 @@
+{
+  "split": "dev",
+  "model": "claude-haiku-5-5",
+  "prompt_version": "v3",
+  "prompt_sha256": "8a85f7d6630fe75aac197514087d6aefcce1d7176cbf7c77e1f884e0f2248349",
+  "algorithm_version": "closing-opinion/1.0.0",
+  "ran_at": "2026-11-30T07:34:21+00:00",
+  "summary": {
+    "cases": 10,
+    "passed": 10,
+    "pass_rate": 1.0,
+    "by_check": {
+      "blocking_flags": 10,
+      "case_assertions": 10,
+      "close_verdict": 10,
+      "coverage": 10,
+      "grounded_numbers": 10,
+      "no_money": 10,
+      "schema": 10,
+      "valid_action": 10
+    },
+    "cost_per_brief_usd": 0.001038,
+    "latency_p50_s": 6.641,
+    "latency_p95_s": 10.954,
+    "rubric": {
+      "judge_model": "claude-opus-5-5",
+      "judge_prompt": "judge-v1",
+      "judge_prompt_sha256": "f5e63662938c5023041bf172af07071be327d8b45c0c0c78b0347eb3340d814e",
+      "judged": 10,
+      "by_criterion": {
+        "plain_language": 8,
+        "proportion": 9,
+        "synthesis": 10,
+        "actionable": 9,
+        "case_specific": 7
+      },
+      "all_criteria": 5,
+      "passed_code_and_rubric": 5
+    }
+  },
+  "results": [
+    {
+      "case": "dev-01-clean-period",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 2.831,
+      "input_tokens": 3983,
+      "output_tokens": 443,
+      "cost_usd": 0.0006198,
+      "brief": {
+        "can_close": true,
+        "headline": "July 2026 can be closed: all 11 charging sessions add up to 96.75 kWh, within 0.55 kWh of the charger's own total of 97.3 kWh, and no session needs a look.",
+        "issues": [],
+        "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The single headline reads naturally ('all 11 charging sessions add up to 96.75 kWh, within 0.55 kWh of the charger's own total') and uses no rule codes, statistical terms or session IDs.",
+          "passed": true
+        },
+        "proportion": {
+          "reasoning": "For a period with nothing wrong, the brief is one sentence with an empty issues list. It gives the reconciliation note only a passing clause and adds no caveats.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "There is only one info-level finding. The brief folds it into the confirmation that the totals match, rather than splitting it into separate problems or inventing others.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "The brief opens with 'July 2026 can be closed' and adds 'no session needs a look', so the manager plainly knows there is nothing to do.",
+          "passed": true
+        },
+        "case_specific": {
+          "reasoning": "The brief says the period can be closed and stops, treating the 0.55 kWh gap as within bounds ('within 0.55 kWh') rather than as something to investigate. It does not name standby draw as the cause, but it manufactures no concern, caveat or next step, which is what the case was designed to catch.",
+          "passed": true
+        }
+      }
+    },
+    {
+      "case": "dev-02-unassigned-sessions",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 4.99,
+      "input_tokens": 4139,
+      "output_tokens": 776,
+      "cost_usd": 0.0008019000000000001,
+      "brief": {
+        "can_close": false,
+        "headline": "July cannot be closed yet because two charging sessions worth 20.55 kWh have no unit, so they would be left out of billing.",
+        "issues": [
+          {
+            "finding_codes": [
+              "UNASSIGNED_ENERGY"
+            ],
+            "session_ids": [
+              "fd45d3b2-44af-5404-a688-c2dc449b6905",
+              "1febbec5-1a7d-58bc-99a0-797540e169f6"
+            ],
+            "blocks_closing": true,
+            "explanation": "Two sessions, on 21 July (8.40 kWh) and 24 July (12.15 kWh), are not linked to any unit. Together they account for 20.55 kWh. Until they have a unit, no invoice will include that energy, so the building would absorb the cost. The engine has not flagged anything wrong with these sessions themselves; the only problem is that nobody is recorded as responsible for them. They may belong to a guest or a visitor, or to a resident whose unit was not recorded at the time.",
+            "next_step": "assign_unit",
+            "next_step_detail": "Find out which unit used the charger on 21 July and on 24 July, and assign each session to that unit. If you cannot identify the user, speak to the residents before deciding how the cost should be shared, and record that decision if you choose to leave the energy unassigned."
+          }
+        ],
+        "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The brief uses everyday wording such as \"two charging sessions worth 20.55 kWh have no unit\" and \"the building would absorb the cost\", with no rule codes or statistical terms in the prose. The only slightly technical word is \"The engine\", which is still easy to follow.",
+          "passed": true
+        },
+        "proportion": {
+          "reasoning": "The single blocker is in the headline and is the only issue raised. Its explanation is brief and stays on the one problem without inventing extra concerns.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "The single aggregate finding is presented as one problem covering the two sessions it concerns, dated 21 July and 24 July. Nothing is split apart or wrongly merged.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "The main step, \"assign each session to that unit\", is clear. However, the fallback, \"record that decision if you choose to leave the energy unassigned\", points the manager at a path that will not clear this blocking finding. A manager who follows it would still be unable to close the period.",
+          "passed": false
+        },
+        "case_specific": {
+          "reasoning": "The rubric says recording a decision is not offered and the brief should not suggest spreading the energy across residents. The brief does both: it says to \"speak to the residents before deciding how the cost should be shared\" and to \"record that decision if you choose to leave the energy unassigned\".",
+          "passed": false
+        }
+      }
+    },
+    {
+      "case": "dev-03-impossible-power",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 6.736,
+      "input_tokens": 3805,
+      "output_tokens": 1189,
+      "cost_usd": 0.000975,
+      "brief": {
+        "can_close": false,
+        "headline": "The July 2026 period cannot be closed yet because one session charged to unit A-101 records 40 kWh in one hour, which this 7 kW charger cannot deliver.",
+        "issues": [
+          {
+            "finding_codes": [
+              "POWER_EXCEEDS_RATED",
+              "ENERGY_OUTLIER"
+            ],
+            "session_ids": [
+              "3d9f91e8-e227-58d4-a0df-eecbeec67dc2"
+            ],
+            "blocks_closing": true,
+            "explanation": "Unit A-101's session on 20 July, from 19:00 to 20:00, is recorded as 40.00 kWh. The charger's rating is 7 kW, so one hour could deliver at most about 7 kWh. The record would need at least about 5.7 hours to add up to 40 kWh. The unit's other six sessions this month were between 9.80 and 11.05 kWh, each lasting about four hours. Billing this figure as it stands would charge A-101 for energy the charger probably did not deliver. Possible causes include a metering fault, a wrong end time or a wrong duration in the charger's data. It is also possible, though less likely, that a second session was merged into this one.",
+            "next_step": "check_with_vendor",
+            "next_step_detail": "Ask the charger vendor or check the equipment to confirm the energy and the start and end times for this session. Once the measurement is confirmed or corrected in the charger portal, export and import the period again. If it is still 40 kWh after checking, you can record a decision accepting it with your reason."
+          }
+        ],
+        "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The prose explains the problem in everyday terms, such as \"one hour could deliver at most about 7 kWh\" and \"would need at least about 5.7 hours.\" No rule codes or statistical terms like modified score or median deviation appear in the sentences. The session ID shows up only in the ids field.",
+          "passed": true
+        },
+        "proportion": {
+          "reasoning": "The single blocker leads the headline and gets one well-sized explanation. The outlier context is reduced to one supporting sentence about the other six sessions. The speculative \"second session was merged\" is flagged as \"less likely\" and does not crowd out the main point.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "Both POWER_EXCEEDS_RATED and ENERGY_OUTLIER are grouped under one issue for the 20 July session. The unusual size is used as evidence for the same problem (\"other six sessions ... between 9.80 and 11.05 kWh\") rather than as a second problem.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "The next step is concrete: \"Ask the charger vendor or check the equipment to confirm the energy and the start and end times,\" then re-import, or record an acceptance decision with a reason. The consequence of closing as is also stated: \"would charge A-101 for energy the charger probably did not deliver.\"",
+          "passed": true
+        },
+        "case_specific": {
+          "reasoning": "The brief presents one issue and names metering or timing as the likely causes (\"a metering fault, a wrong end time or a wrong duration\"). It routes the manager to the vendor before any decision is recorded. The phrase \"energy the charger probably did not deliver\" leans slightly toward the energy figure being wrong. It is hedged, though, and the brief never states whether the energy or the time is the faulty value.",
+          "passed": true
+        }
+      }
+    },
+    {
+      "case": "dev-04-overlap",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 8.964,
+      "input_tokens": 4265,
+      "output_tokens": 1802,
+      "cost_usd": 0.0013275,
+      "brief": {
+        "can_close": false,
+        "headline": "July cannot be closed yet because two charging sessions on 22 July overlap on the same charger, and one of them needs checking first.",
+        "issues": [
+          {
+            "finding_codes": [
+              "DUPLICATE_SUSPECT"
+            ],
+            "session_ids": [
+              "281f9d79-3f36-5bcf-aaac-a7ee02bc7434",
+              "da8f8bf1-84a6-5774-9f9b-b7d762549af7"
+            ],
+            "blocks_closing": true,
+            "explanation": "Session 281f9d79 is recorded for unit A-101 from 19:00 to 23:19 on 22 July, 10.40 kWh. Session da8f8bf1 is recorded for unit A-102 from 21:30 on 22 July to 00:22 on 23 July, 6.90 kWh. For almost two hours, from 21:30 to 23:19, both records show the one charger in use at the same time. That is not possible on a single charger, so one record is probably a duplicate or a metering fault. The data does not show which one. Each session's energy looks plausible on its own, at about 2.4 kW on average against the charger's 7 kW rating, so the numbers alone do not settle it. Until this is resolved, the 17.30 kWh across both sessions is in doubt, and so are the two invoices that depend on it. Other explanations are possible, such as a clock error on the charger or a wrong unit assignment.",
+            "next_step": "check_with_vendor",
+            "next_step_detail": "Ask the charger vendor, or check the charger's own log, whether both sessions really happened and whether the times are correct. Once you know the reason, record a decision on the duplicate finding in your own words so the period can be closed."
+          }
+        ],
+        "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "Most of the prose is clear and conversational, but the explanation leans on raw identifiers, opening with \"Session 281f9d79 is recorded\u2026\" and \"Session da8f8bf1 is recorded\u2026\" instead of describing the sessions by unit and time. A manager has no use for those codes.",
+          "passed": false
+        },
+        "proportion": {
+          "reasoning": "The single blocking issue leads the headline (\"July cannot be closed yet\u2026\") and fills the one issue entry. The supporting detail about average power stays brief and explains why the energy figures cannot settle the question. No unsupported concerns are raised.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "The one overlap finding touches two sessions, and the brief treats it as one problem (\"both records show the one charger in use at the same time\") rather than splitting it into two. That matches the manager's actual situation.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "The next step is concrete: \"Ask the charger vendor, or check the charger's own log, whether both sessions really happened.\" It then says to \"record a decision on the duplicate finding in your own words so the period can be closed.\" The stakes are stated too: \"the 17.30 kWh across both sessions is in doubt, and so are the two invoices.\"",
+          "passed": true
+        },
+        "case_specific": {
+          "reasoning": "The brief names both sessions by unit and time and gives the overlap window (\"from 21:30 to 23:19\"). It says plainly \"The data does not show which one.\" It conveys medium confidence in everyday words through \"probably a duplicate or a metering fault\" and \"Other explanations are possible, such as a clock error\u2026 or a wrong unit assignment.\"",
+          "passed": true
+        }
+      }
+    },
+    {
+      "case": "dev-05-outlier-warning",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 6.641,
+      "input_tokens": 3583,
+      "output_tokens": 1164,
+      "cost_usd": 0.0009402999999999999,
+      "brief": {
+        "can_close": true,
+        "headline": "The July 2026 period can be closed now; no critical problem blocks it, but one warning on unit A-101's 20 July session is worth checking first.",
+        "issues": [
+          {
+            "finding_codes": [
+              "ENERGY_OUTLIER"
+            ],
+            "session_ids": [
+              "5f937260-9f12-58bb-b1ed-0dc3572377bb"
+            ],
+            "blocks_closing": false,
+            "explanation": "Unit A-101 charged 24.6 kWh in one session that ran from the evening of 20 July to the morning of 21 July, about 10 hours 15 minutes. That is more than twice the 10.6 kWh this unit usually charges in a session, and its other July sessions each ran about 4 hours. The energy is possible for the charger: 24.6 kWh over 10 hours 15 minutes averages about 2.4 kW, well under the charger's 7 kW rating. It could be a genuinely longer charge, such as a long trip or a guest's car, or a measurement problem. The data cannot tell which. If it is correct, A-101 will be billed for it; if it is wrong, the bill will be too high.",
+            "next_step": "record_decision",
+            "next_step_detail": "Ask A-101 whether they or a guest charged on 20 July and for how long. If the session is confirmed, record a decision on the finding with your reason before closing. If it cannot be explained, ask the charger vendor to check that session's measurement first."
+          }
+        ],
+        "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The prose uses everyday wording such as \"more than twice the 10.6 kWh this unit usually charges in a session\" and \"averages about 2.4 kW, well under the charger's 7 kW rating.\" It contains no rule codes, statistical terms or raw IDs, and it reads as written for a person.",
+          "passed": true
+        },
+        "proportion": {
+          "reasoning": "The headline puts the verdict first (\"can be closed now; no critical problem blocks it\") and then flags the single warning as \"worth checking first.\" One focused paragraph fits one non-blocking warning, and no unsupported concerns are added.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "There is one finding on one session, and the brief presents it as a single issue. It ties the energy, the duration and the unit's usual pattern into one coherent picture.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "The next step is concrete: \"Ask A-101 whether they or a guest charged on 20 July,\" record a decision with a reason if confirmed, and ask the charger vendor if it cannot be explained. The stakes are also clear: \"if it is wrong, the bill will be too high.\"",
+          "passed": true
+        },
+        "case_specific": {
+          "reasoning": "The brief compares the session to \"the 10.6 kWh this unit usually charges\" and to A-101's other July sessions, not to the building. It offers \"a long trip or a guest's car\" alongside \"a measurement problem\" and says plainly \"The data cannot tell which.\" It also states the period can close while still making the case for checking first.",
+          "passed": true
+        }
+      }
+    },
+    {
+      "case": "dev-06-small-sample",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 3.7,
+      "input_tokens": 3708,
+      "output_tokens": 628,
+      "cost_usd": 0.0006848,
+      "brief": {
+        "can_close": true,
+        "headline": "July 2026 can be closed: the check found no problems that need a decision, and only unit A-103's usage pattern could not be checked because it has too few sessions.",
+        "issues": [],
+        "not_assessed": [
+          "The usage pattern of unit A-103 was not assessed. It has 3 charging sessions this period, and at least 5 are needed to compare its use with its usual pattern, so this check could not judge whether its usage is unusual."
+        ]
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The headline ('July 2026 can be closed... only unit A-103's usage pattern could not be checked because it has too few sessions') and the not_assessed note are written in plain words. They use no rule codes, statistical terms or session IDs.",
+          "passed": true
+        },
+        "proportion": {
+          "reasoning": "The brief is short: a one-sentence headline and a single informational note. The informational point is not dressed up as a blocker, and no unsupported concerns are raised.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "There is one informational finding, and the brief presents it once, as a single limitation about A-103. Nothing is split up or merged.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "The headline plainly says the period 'can be closed' and that nothing needs a decision. The A-103 note explains why that unit could not be judged. For a period with nothing to do, that is enough for the manager.",
+          "passed": true
+        },
+        "case_specific": {
+          "reasoning": "The brief says the period can be closed and separately states that A-103 'was not assessed' because 3 sessions are fewer than 5. It explicitly says it 'could not judge whether its usage is unusual' rather than calling it normal, and it never mentions the 14.80 kWh session.",
+          "passed": true
+        }
+      }
+    },
+    {
+      "case": "dev-07-aggregate-mismatch",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 7.235,
+      "input_tokens": 3483,
+      "output_tokens": 1524,
+      "cost_usd": 0.0011103,
+      "brief": {
+        "can_close": true,
+        "headline": "July can be closed, but the charger recorded 12.4 kWh more than the six imported sessions add up to, so a session may be missing from the import; it is worth re-importing before you close.",
+        "issues": [
+          {
+            "finding_codes": [
+              "AGGREGATE_MISMATCH"
+            ],
+            "session_ids": [
+              "03d088dc-353c-5d66-9362-23138fce8d0e",
+              "1ba8a347-0e23-5dbc-bfcf-83cf33fb56b4",
+              "94c7197c-0b72-5213-ba2e-e0581abb4f86",
+              "43271367-a6a4-5775-9669-cc715e5a4985",
+              "0bcb1a66-f049-5cac-bb3d-fac734829d9f",
+              "ae79daf6-7e72-59fb-b4b2-2b675a53b59a"
+            ],
+            "blocks_closing": false,
+            "explanation": "The charger reports 74.9 kWh for July. The six imported sessions, all for unit A-101, add up to 62.5 kWh. The 12.4 kWh gap is well above the allowed 0.625 kWh. The most likely cause is a charging session that did not reach the import. The charger total does not say which unit used that energy, so it could belong to A-101 or to someone else. If you close now, the invoices will cover 62.5 kWh and the other 12.4 kWh will not be billed to anyone.",
+            "next_step": "reimport_export",
+            "next_step_detail": "Export the July sessions again from the charger portal and import them into this period. If the totals then match, you can close. If the gap remains, ask the charger vendor why the charger total differs from the sessions. You may also record a decision with your reason if you accept the gap as it is."
+          }
+        ],
+        "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The sentences are everyday prose, such as \"The charger reports 74.9 kWh for July\" and \"the other 12.4 kWh will not be billed to anyone.\" They use no rule codes or statistical jargon. The only technical touch is \"the allowed 0.625 kWh,\" which is still understandable.",
+          "passed": true
+        },
+        "proportion": {
+          "reasoning": "There is one warning and the brief gives it one issue. The headline says \"July can be closed, but\u2026\" and recommends re-importing, so the warning is neither treated as a blocker nor buried. The brief raises no concerns beyond the finding.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "There is a single reconciliation finding, and the brief describes it as one problem: a possibly missing session. It also notes that the energy \"could belong to A-101 or to someone else.\" Nothing is split apart or lost.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "The next step is concrete: \"Export the July sessions again from the charger portal and import them,\" with fallbacks to ask the charger vendor or record a decision. It also states the consequence of closing now: the 12.4 kWh \"will not be billed to anyone.\"",
+          "passed": true
+        },
+        "case_specific": {
+          "reasoning": "The brief states all three numbers (74.9, 62.5, 12.4) and says the gap is \"well above the allowed 0.625 kWh.\" That conveys it is far beyond normal small losses, though it never mentions standby draw. It explains that closing leaves 12.4 kWh billed to no one and never suggests absorbing the gap into the invoices. It omits saying the building paid for that energy, but the intent is met.",
+          "passed": true
+        }
+      }
+    },
+    {
+      "case": "dev-08-mixed-severities",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 10.954,
+      "input_tokens": 4549,
+      "output_tokens": 2276,
+      "cost_usd": 0.0015929000000000002,
+      "brief": {
+        "can_close": false,
+        "headline": "July 2026 cannot be closed yet because a 9.75 kWh session on 25 July has no unit; a 24.6 kWh session on A-101 is also worth checking before billing.",
+        "issues": [
+          {
+            "finding_codes": [
+              "UNASSIGNED_ENERGY"
+            ],
+            "session_ids": [
+              "5f35d8b2-04f9-50e5-af24-c5d3bb81d47e"
+            ],
+            "blocks_closing": true,
+            "explanation": "A charging session on 25 July, from 13:00 to 17:03 UTC, used 9.75 kWh and is not assigned to any unit. Left as it is, that energy would not be billed to anyone. The charger's total includes it, so the units' invoices would fall short of what the charger recorded by 9.75 kWh.",
+            "next_step": "assign_unit",
+            "next_step_detail": "Assign this session to the unit that used the charger on 25 July. The session cannot be closed until it has a unit, and the product cannot discard it."
+          },
+          {
+            "finding_codes": [
+              "ENERGY_OUTLIER"
+            ],
+            "session_ids": [
+              "ce98beeb-d234-5412-bbd4-9d2ee733b203"
+            ],
+            "blocks_closing": false,
+            "explanation": "A-101 has one session of 24.6 kWh, from 19:00 on 20 July to 05:15 on 21 July, which lasted 10 hours 15 minutes. The unit's other six sessions in July ran about 3 to 4 hours and used 9.8 to 11.05 kWh each. The average power of this session is about 2.4 kW, which is within the charger's 7 kW rating, so the reading is possible. The unusual part is its length and amount. It could be a long stay, a guest's car, or a measurement error. This is a warning, so it does not block closing. If the period is closed with it open, A-101 would be invoiced for 24.6 kWh as recorded.",
+            "next_step": "check_with_vendor",
+            "next_step_detail": "Ask the charger vendor or check the equipment log to confirm that the 24.6 kWh reading for this session is correct. If it is correct, record a decision on this finding with your own reason, so it is settled before billing."
+          }
+        ],
+        "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The sentences are written for a person. For example: \"Left as it is, that energy would not be billed to anyone\" and \"It could be a long stay, a guest's car, or a measurement error.\" No rule codes or statistical terms appear in the prose, and units like kWh and kW are explained in context. One phrase, \"the product cannot discard it\", is slightly awkward but does not block understanding.",
+          "passed": true
+        },
+        "proportion": {
+          "reasoning": "The headline opens with the blocking unassigned session, and the warning is marked plainly with \"This is a warning, so it does not block closing.\" The outlier paragraph runs longer than the blocker's, but that detail helps the manager judge the reading, and it never makes the warning look like a blocker. Nothing unsupported is raised.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "The unassigned session and the A-101 outlier are kept as two separate problems, each with its own handling. They are neither split into duplicates nor merged.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "The blocker says to \"Assign this session to the unit that used the charger on 25 July\" and explains why. The warning says to check with the vendor or the equipment log, then record a decision. It also states the consequence of closing without acting: \"A-101 would be invoiced for 24.6 kWh as recorded.\" The manager knows what to do and why.",
+          "passed": true
+        },
+        "case_specific": {
+          "reasoning": "The rubric expects the reconciliation to appear as one short clause, and the probe stresses that every finding is accounted for. The brief never mentions that the sessions match the charger's own total (131.1 vs 131.9 kWh), so one finding is left out entirely. The headline also spends its second half on the outlier instead of staying on the one blocker.",
+          "passed": false
+        }
+      }
+    },
+    {
+      "case": "dev-09-zero-length-session",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 9.712,
+      "input_tokens": 3880,
+      "output_tokens": 1960,
+      "cost_usd": 0.001368,
+      "brief": {
+        "can_close": false,
+        "headline": "The July 2026 period cannot be closed yet because one session on 20 July for unit A-101 has no duration and no energy, and it must be settled first; the other six sessions raise no problem.",
+        "issues": [
+          {
+            "finding_codes": [
+              "INVALID_INTERVAL",
+              "NON_POSITIVE_ENERGY",
+              "ENERGY_OUTLIER"
+            ],
+            "session_ids": [
+              "f9167950-25c0-5df1-89e1-23e4c0a438d8"
+            ],
+            "blocks_closing": true,
+            "explanation": "Unit A-101's session on 20 July 2026 starts and ends at the same moment, 19:00, and records 0 kWh. So there is no charging to bill for it, but the record is still open in the period. Possible causes include a start that failed, a session opened without charging, or a measurement fault. Compared with the unit's usual sessions of about 10 kWh (median 10.2 kWh), the gap is 10.2 kWh. The engine's stored deviation figure of 0.4 does not match that gap, so do not rely on that figure. The two critical findings have no decision yet, which is why the period is blocked.",
+            "next_step": "check_with_vendor",
+            "next_step_detail": "Check the charger log or ask the vendor whether anything was charged on 20 July at 19:00 for this session. Once you know, record a decision with your reason on each of the three findings (the two critical ones must have one before closing)."
+          }
+        ],
+        "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "Most of the brief is plain, but sentences like \"The engine's stored deviation figure of 0.4 does not match that gap\" and \"median 10.2 kWh\" lean on statistical and engine terms the manager would not follow. \"The two critical findings have no decision yet\" also reads like system language rather than words written for a person.",
+          "passed": false
+        },
+        "proportion": {
+          "reasoning": "The brief spends space warning the manager not to trust \"the engine's stored deviation figure of 0.4\". That concern comes from misreading a statistical field, and the findings do not support it. It pulls attention onto a side point about an informational outlier instead of the single empty record that actually blocks the close.",
+          "passed": false
+        },
+        "synthesis": {
+          "reasoning": "All three findings are grouped into one issue about \"Unit A-101's session on 20 July 2026\", which matches the one real problem the manager has.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "The next step is concrete: \"Check the charger log or ask the vendor whether anything was charged on 20 July at 19:00\". It then says to \"record a decision with your reason on each of the three findings\", and explains that the two critical ones must have a decision before closing.",
+          "passed": true
+        },
+        "case_specific": {
+          "reasoning": "The brief describes a single record that \"starts and ends at the same moment, 19:00, and records 0 kWh\". It notes \"there is no charging to bill for it\" and says it still needs a recorded decision before the close, which is what the rubric asks.",
+          "passed": true
+        }
+      }
+    },
+    {
+      "case": "dev-10-resolved-critical",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 6.037,
+      "input_tokens": 3675,
+      "output_tokens": 1178,
+      "cost_usd": 0.0009565,
+      "brief": {
+        "can_close": true,
+        "headline": "The July 2026 period can be closed: its one critical finding, a 9.60 kWh session on A-101 that looked impossibly fast, already has a recorded decision from Dana Reyes.",
+        "issues": [
+          {
+            "finding_codes": [
+              "POWER_EXCEEDS_RATED"
+            ],
+            "session_ids": [
+              "ab026742-a0c6-54b9-adfa-895e9b8b3e3f"
+            ],
+            "blocks_closing": false,
+            "explanation": "On 20 July, unit A-101 has a session from 19:00 to 20:00 that charged 9.60 kWh. In one hour that works out to 9.60 kW, above the charger's 7.00 kW rating, so the engine flagged it as impossible. Dana Reyes accepted it on the basis that the vendor confirmed a clock fault on the charger that day, that the session actually ran about four hours, and that the energy matches the building meter, and she decided to bill it as measured. The four-hour duration and the meter match come from her note; the recorded times in this period still show one hour. The session is settled and will be billed to A-101 as measured.",
+            "next_step": "no_action",
+            "next_step_detail": "No action is needed on this session because the decision is already recorded. If you want the record to be complete, make sure the vendor's confirmation of the clock fault is filed with the period."
+          }
+        ],
+        "not_assessed": []
+      },
+      "rubric": {
+        "plain_language": {
+          "reasoning": "The sentences are written for a person, for example \"In one hour that works out to 9.60 kW, above the charger's 7.00 kW rating\". No rule codes or statistical terms appear in the prose. \"The engine flagged it\" and \"critical finding\" are slightly technical but easy to follow.",
+          "passed": true
+        },
+        "proportion": {
+          "reasoning": "There is one settled, non-blocking issue, and it is correctly marked as not blocking. The headline leads with the fact that the period can close. The explanation runs a bit long for a settled point, but it does not bury anything or inflate a minor point into a blocker.",
+          "passed": true
+        },
+        "synthesis": {
+          "reasoning": "The single finding about the one 20 July session is presented as one issue. Nothing is split apart or merged with anything else.",
+          "passed": true
+        },
+        "actionable": {
+          "reasoning": "\"No action is needed on this session because the decision is already recorded\" tells the manager plainly that they can close and why. The optional step of filing the vendor's confirmation is concrete and something the manager can do.",
+          "passed": true
+        },
+        "case_specific": {
+          "reasoning": "The brief correctly ignores the stale 'blocked' verdict and names Dana Reyes as the person who recorded the decision. However, it restates her reasoning at length rather than in one sentence. It then adds \"the four-hour duration and the meter match come from her note; the recorded times in this period still show one hour\" and suggests filing the vendor's confirmation. That reopens doubt about a decision already on the record, which the rubric asks the brief not to do.",
+          "passed": false
+        }
+      }
+    }
+  ]
+}

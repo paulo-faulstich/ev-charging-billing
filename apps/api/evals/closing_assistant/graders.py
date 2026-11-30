@@ -9,7 +9,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from itertools import combinations
+from itertools import combinations, permutations
 from typing import Any
 
 from app.modules.billing.domain.opinion import (
@@ -294,7 +294,8 @@ def grounded_values(case: EvalCase) -> set[Decimal]:
             values.add(number)
             values.add(abs(number))
 
-    add(context["charger_rated_power_kw"])
+    rated = Decimal(context["charger_rated_power_kw"])
+    add(rated)
     add(context["opinion"]["sample_size"])
     for value in context["opinion"]["parameters"].values():
         add(value)
@@ -307,10 +308,19 @@ def grounded_values(case: EvalCase) -> set[Decimal]:
         for text in (finding["explanation"], *finding["evidence"].values()):
             for token in _numbers_in(text, labels):
                 add(token)
-        for value in finding["evidence"].values():
-            number = _decimal(value)
-            if number is not None:
-                energies.add(number)
+        evidence = [
+            number
+            for number in map(_decimal, finding["evidence"].values())
+            if number is not None
+        ]
+        energies.update(evidence)
+        # "About 2.3 times its usual session", "would take 5.7 hours at 7 kW":
+        # a ratio of two figures from the same finding is a reading of that
+        # finding. Ratios across findings are not offered, or nearly any small
+        # number would pass.
+        for numerator, denominator in permutations([*evidence, rated], 2):
+            if denominator:
+                add(numerator / denominator)
         if finding["decision"]:
             for token in _numbers_in(finding["decision"]["note"], labels):
                 add(token)

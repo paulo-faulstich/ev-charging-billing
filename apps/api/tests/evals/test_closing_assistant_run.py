@@ -123,7 +123,7 @@ def test_a_rejected_key_stops_the_run_at_the_first_case() -> None:
 
 
 def test_every_prompt_version_keeps_clear_of_the_cases() -> None:
-    for version in ("v1", "v2"):
+    for version in ("v1", "v2", "v3"):
         prompt = load_prompt(version)
         for case in [*DEV, *load_cases("test")]:
             assert case.id not in prompt

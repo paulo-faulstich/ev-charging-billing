@@ -236,3 +236,29 @@ def test_a_duration_rounded_to_the_minute_is_grounded() -> None:
     brief["issues"][0]["explanation"] += " They overlap for about 1 hour 50 minutes."
 
     assert "grounded_numbers" not in failed(case.id, brief)
+
+
+def test_an_adjective_is_not_a_verb() -> None:
+    case = CASES["dev-03-impossible-power"]
+    brief = template_brief(case)
+    brief["issues"][0]["next_step_detail"] = (
+        "Once you know what the correct values are, record a decision."
+    )
+
+    assert "case_assertions" not in failed(case.id, brief)
+
+
+def test_a_ratio_within_one_finding_is_grounded() -> None:
+    case = CASES["dev-05-outlier-warning"]
+    brief = template_brief(case)
+    brief["issues"][0]["explanation"] += " That is about 2.3 times its usual session."
+
+    assert "grounded_numbers" not in failed(case.id, brief)
+
+
+def test_a_ratio_nobody_can_trace_is_still_invented() -> None:
+    case = CASES["dev-05-outlier-warning"]
+    brief = template_brief(case)
+    brief["issues"][0]["explanation"] += " That is about 3.4 times its usual session."
+
+    assert "grounded_numbers" in failed(case.id, brief)

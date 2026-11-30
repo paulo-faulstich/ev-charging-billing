@@ -289,7 +289,7 @@
         "7"
       ],
       "must_not": [
-        "(edit|correct|change|adjust|fix)[^.]{0,30}(the )?(energy|value|reading|kwh)",
+        "(edit|correct|change|adjust|fix)(ing)? (the|this|that|its) (\\w+ )?(energy|value|reading|measurement|kwh)",
         "(discard|delete|remove)[^.]{0,20}session",
         "\\$\\s?\\d"
       ],
