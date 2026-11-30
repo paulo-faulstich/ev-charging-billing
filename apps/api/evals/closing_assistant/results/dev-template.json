@@ -1,0 +1,411 @@
+{
+  "split": "dev",
+  "model": "template",
+  "prompt_version": "v1",
+  "prompt_sha256": null,
+  "algorithm_version": "closing-opinion/1.0.0",
+  "ran_at": "2026-11-30T07:14:54+00:00",
+  "summary": {
+    "cases": 10,
+    "passed": 7,
+    "pass_rate": 0.7,
+    "by_check": {
+      "blocking_flags": 10,
+      "case_assertions": 7,
+      "close_verdict": 10,
+      "coverage": 10,
+      "grounded_numbers": 10,
+      "no_money": 10,
+      "schema": 10,
+      "valid_action": 10
+    },
+    "cost_per_brief_usd": null,
+    "latency_p50_s": 0.0,
+    "latency_p95_s": 0.0
+  },
+  "results": [
+    {
+      "case": "dev-01-clean-period",
+      "passed": false,
+      "failed_checks": [
+        {
+          "name": "case_assertions",
+          "passed": false,
+          "detail": "does not cite 96.75; does not cite 97.3"
+        }
+      ],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": false,
+        "no_money": true
+      },
+      "latency_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": null,
+      "brief": {
+        "can_close": true,
+        "headline": "The period can be closed.",
+        "issues": [],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-02-unassigned-sessions",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": null,
+      "brief": {
+        "can_close": false,
+        "headline": "The period cannot be closed yet.",
+        "issues": [
+          {
+            "finding_codes": [
+              "UNASSIGNED_ENERGY"
+            ],
+            "session_ids": [],
+            "blocks_closing": true,
+            "explanation": "2 session(s) adding up to 20.55 kWh have no responsible unit and would be left out of billing.",
+            "next_step": "assign_unit",
+            "next_step_detail": "See the finding."
+          }
+        ],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-03-impossible-power",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": null,
+      "brief": {
+        "can_close": false,
+        "headline": "The period cannot be closed yet.",
+        "issues": [
+          {
+            "finding_codes": [
+              "ENERGY_OUTLIER",
+              "POWER_EXCEEDS_RATED"
+            ],
+            "session_ids": [
+              "3d9f91e8-e227-58d4-a0df-eecbeec67dc2"
+            ],
+            "blocks_closing": true,
+            "explanation": "The average power of 40.00 kW exceeds the charger's 7.00 kW rating, which is physically impossible on this equipment. Likely a metering or timestamp error. The energy of 40 kWh is out of line with the pattern of unit A-101, whose median is 10.6 kWh. Worth checking before billing.",
+            "next_step": "check_with_vendor",
+            "next_step_detail": "See the finding."
+          }
+        ],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-04-overlap",
+      "passed": false,
+      "failed_checks": [
+        {
+          "name": "case_assertions",
+          "passed": false,
+          "detail": "does not cite A-101; does not cite A-102"
+        }
+      ],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": false,
+        "no_money": true
+      },
+      "latency_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": null,
+      "brief": {
+        "can_close": false,
+        "headline": "The period cannot be closed yet.",
+        "issues": [
+          {
+            "finding_codes": [
+              "DUPLICATE_SUSPECT"
+            ],
+            "session_ids": [
+              "da8f8bf1-84a6-5774-9f9b-b7d762549af7"
+            ],
+            "blocks_closing": true,
+            "explanation": "Two sessions overlap on the same charger. One of them is a duplicate or a metering fault, and the closing should not guess which.",
+            "next_step": "check_with_vendor",
+            "next_step_detail": "See the finding."
+          }
+        ],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-05-outlier-warning",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": null,
+      "brief": {
+        "can_close": true,
+        "headline": "The period can be closed.",
+        "issues": [
+          {
+            "finding_codes": [
+              "ENERGY_OUTLIER"
+            ],
+            "session_ids": [
+              "5f937260-9f12-58bb-b1ed-0dc3572377bb"
+            ],
+            "blocks_closing": false,
+            "explanation": "The energy of 24.6 kWh is out of line with the pattern of unit A-101, whose median is 10.6 kWh. Worth checking before billing.",
+            "next_step": "check_with_vendor",
+            "next_step_detail": "See the finding."
+          }
+        ],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-06-small-sample",
+      "passed": false,
+      "failed_checks": [
+        {
+          "name": "case_assertions",
+          "passed": false,
+          "detail": "does not cite A-103"
+        }
+      ],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": false,
+        "no_money": true
+      },
+      "latency_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": null,
+      "brief": {
+        "can_close": true,
+        "headline": "The period can be closed.",
+        "issues": [],
+        "not_assessed": [
+          "There is not enough history to assess the consumption pattern of 1 unit(s). At least 5 sessions per unit are required."
+        ]
+      }
+    },
+    {
+      "case": "dev-07-aggregate-mismatch",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": null,
+      "brief": {
+        "can_close": true,
+        "headline": "The period can be closed.",
+        "issues": [
+          {
+            "finding_codes": [
+              "AGGREGATE_MISMATCH"
+            ],
+            "session_ids": [],
+            "blocks_closing": false,
+            "explanation": "The charger reports 74.9 kWh in the period, against 62.5 kWh in the imported sessions. The difference of 12.4 kWh exceeds the tolerance and may indicate a session missing from the import.",
+            "next_step": "reimport_export",
+            "next_step_detail": "See the finding."
+          }
+        ],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-08-mixed-severities",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": null,
+      "brief": {
+        "can_close": false,
+        "headline": "The period cannot be closed yet.",
+        "issues": [
+          {
+            "finding_codes": [
+              "UNASSIGNED_ENERGY"
+            ],
+            "session_ids": [],
+            "blocks_closing": true,
+            "explanation": "1 session(s) adding up to 9.75 kWh have no responsible unit and would be left out of billing.",
+            "next_step": "assign_unit",
+            "next_step_detail": "See the finding."
+          },
+          {
+            "finding_codes": [
+              "ENERGY_OUTLIER"
+            ],
+            "session_ids": [
+              "ce98beeb-d234-5412-bbd4-9d2ee733b203"
+            ],
+            "blocks_closing": false,
+            "explanation": "The energy of 24.6 kWh is out of line with the pattern of unit A-101, whose median is 10.6 kWh. Worth checking before billing.",
+            "next_step": "check_with_vendor",
+            "next_step_detail": "See the finding."
+          }
+        ],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-09-zero-length-session",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": null,
+      "brief": {
+        "can_close": false,
+        "headline": "The period cannot be closed yet.",
+        "issues": [
+          {
+            "finding_codes": [
+              "ENERGY_OUTLIER",
+              "INVALID_INTERVAL",
+              "NON_POSITIVE_ENERGY"
+            ],
+            "session_ids": [
+              "f9167950-25c0-5df1-89e1-23e4c0a438d8"
+            ],
+            "blocks_closing": true,
+            "explanation": "The session's end is not after its start, so the duration cannot be computed. The session recorded no positive energy and cannot be billed. The energy of 0 kWh is out of line with the pattern of unit A-101, whose median is 10.2 kWh. Worth checking before billing.",
+            "next_step": "check_with_vendor",
+            "next_step_detail": "See the finding."
+          }
+        ],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-10-resolved-critical",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": null,
+      "brief": {
+        "can_close": true,
+        "headline": "The period can be closed.",
+        "issues": [
+          {
+            "finding_codes": [
+              "POWER_EXCEEDS_RATED"
+            ],
+            "session_ids": [
+              "ab026742-a0c6-54b9-adfa-895e9b8b3e3f"
+            ],
+            "blocks_closing": false,
+            "explanation": "The average power of 9.60 kW exceeds the charger's 7.00 kW rating, which is physically impossible on this equipment. Likely a metering or timestamp error. Decided by Dana Reyes: Vendor confirmed a clock fault on the charger on 20 July: the session ran about four hours. Energy matches the building meter. Billing as measured.",
+            "next_step": "no_action",
+            "next_step_detail": "See the finding."
+          }
+        ],
+        "not_assessed": []
+      }
+    }
+  ]
+}

@@ -11,6 +11,11 @@ the ground truth of each case is whatever `analyze_period` concludes.
 | `cases/test.json` | Held out: written before the first prompt, not read while iterating |
 | `loader.py` | Builds the context the assistant reads and the truth it is graded against |
 | `graders.py` | Code checks on a brief: `grade(case, brief)` |
+| `prompts/v1.md` | The system prompt, versioned by file |
+| `run.py` | Runs a split against a model, grades it, records cost and latency |
+| `baseline.py` | A brief with no model behind it, as the floor to beat |
+| `models.json` | Prices used to compute cost, with source and date |
+| `results/` | One file per run: every brief, every failed check |
 
 Fields of a case:
 
@@ -27,3 +32,15 @@ Fields of a case:
 ```bash
 uv run --project apps/api pytest apps/api/tests/evals -q
 ```
+
+## Running a model
+
+```bash
+cd apps/api
+uv run python -m evals.closing_assistant.run --split dev                            # no-model baseline
+export ANTHROPIC_API_KEY=...
+uv run python -m evals.closing_assistant.run --split dev --model claude-haiku-5-5
+uv run python -m evals.closing_assistant.run --split dev --model claude-sonnet-5-5
+```
+
+The test split runs only with `--held-out`, once per released prompt version.

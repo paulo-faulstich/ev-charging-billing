@@ -1,0 +1,10 @@
+{
+  "source": "https://platform.claude.com/docs/en/models/overview",
+  "checked_on": "2026-11-30",
+  "note": "USD per million tokens. The page lists Haiku 5.5 as 'from' these prices; confirm against the invoice before quoting a cost.",
+  "models": {
+    "claude-haiku-5-5": {"input_per_mtok": 0.10, "output_per_mtok": 0.50},
+    "claude-sonnet-5-5": {"input_per_mtok": 2.00, "output_per_mtok": 10.00},
+    "claude-opus-5-5": {"input_per_mtok": 4.00, "output_per_mtok": 20.00}
+  }
+}
