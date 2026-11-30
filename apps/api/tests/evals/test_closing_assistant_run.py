@@ -12,6 +12,7 @@ from evals.closing_assistant.run import (
     load_prices,
     load_prompt,
     main,
+    regrade,
     render,
     run,
     template_complete,
@@ -104,3 +105,45 @@ def test_the_prompt_never_names_an_evaluation_case() -> None:
         assert case.title not in prompt
         for label in {item.unit_label for item in case.sessions if item.unit_label}:
             assert label not in prompt
+
+
+def test_a_rejected_key_stops_the_run_at_the_first_case() -> None:
+    calls = []
+
+    def rejected(case: EvalCase) -> Completion:
+        calls.append(case.id)
+        return Completion(
+            brief=None, latency_s=0.1, error="HTTP 401: invalid x-api-key"
+        )
+
+    with pytest.raises(SystemExit, match="rejected the key"):
+        run(DEV, rejected, model="claude-haiku-5-5", prompt_version="v1")
+
+    assert len(calls) == 1
+
+
+def test_every_prompt_version_keeps_clear_of_the_cases() -> None:
+    for version in ("v1", "v2"):
+        prompt = load_prompt(version)
+        for case in [*DEV, *load_cases("test")]:
+            assert case.id not in prompt
+
+
+def test_regrading_keeps_the_briefs_and_what_they_cost() -> None:
+    def echo(case: EvalCase) -> Completion:
+        return Completion(
+            brief=template_complete(case).brief,
+            latency_s=2.0,
+            input_tokens=1000,
+            output_tokens=100,
+        )
+
+    first = run(DEV, echo, model="claude-haiku-5-5", prompt_version="v1")
+    again = regrade(first)
+
+    assert [item["brief"] for item in again["results"]] == [
+        item["brief"] for item in first["results"]
+    ]
+    assert again["summary"] == first["summary"]
+    assert again["ran_at"] == first["ran_at"]
+    assert again["prompt_sha256"] == first["prompt_sha256"]

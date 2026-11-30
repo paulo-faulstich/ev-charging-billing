@@ -185,8 +185,19 @@ def run(
     cases: list[EvalCase], complete: Complete, *, model: str, prompt_version: str
 ) -> dict[str, Any]:
     results: list[dict[str, Any]] = []
-    for case in cases:
+    for index, case in enumerate(cases, start=1):
         completion = complete(case)
+        print(
+            f"  [{index}/{len(cases)}] {case.id}  {completion.latency_s:.1f}s"
+            + (f"  {completion.error}" if completion.error else ""),
+            file=sys.stderr,
+            flush=True,
+        )
+        if completion.error and completion.error.startswith(("HTTP 401", "HTTP 403")):
+            raise SystemExit(
+                "The API rejected the key. Nothing was saved. "
+                "Check ANTHROPIC_API_KEY and run again."
+            )
         if completion.brief is None:
             checks = [
                 {"name": "response", "passed": False, "detail": completion.error or ""}
@@ -254,6 +265,35 @@ def run(
     }
 
 
+def regrade(report: dict[str, Any]) -> dict[str, Any]:
+    """Grade saved briefs again with the current graders, without new calls.
+
+    A grader fix must not cost another paid run, and must not be an excuse to
+    sample the model again until it passes. The briefs, tokens and latencies
+    are the ones recorded; only the verdicts are recomputed.
+    """
+    saved = {item["case"]: item for item in report["results"]}
+
+    def replay(case: EvalCase) -> Completion:
+        item = saved[case.id]
+        return Completion(
+            brief=item["brief"],
+            latency_s=item["latency_s"],
+            input_tokens=item["input_tokens"],
+            output_tokens=item["output_tokens"],
+            error=None if item["brief"] is not None else "no brief was saved",
+        )
+
+    cases = [case for case in load_cases(report["split"]) if case.id in saved]
+    fresh = run(
+        cases, replay, model=report["model"], prompt_version=report["prompt_version"]
+    )
+    fresh["prompt_sha256"] = report["prompt_sha256"]
+    fresh["regraded_at"] = fresh["ran_at"]
+    fresh["ran_at"] = report["ran_at"]
+    return fresh
+
+
 def render(report: dict[str, Any]) -> str:
     summary = report["summary"]
     lines = [
@@ -285,14 +325,27 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--split", choices=["dev", "test"], default="dev")
     parser.add_argument("--model", default=TEMPLATE)
-    parser.add_argument("--prompt", default="v1")
+    parser.add_argument("--prompt", default="v2")
     parser.add_argument(
         "--held-out",
         action="store_true",
         help="required to run the test split; once per released prompt version",
     )
     parser.add_argument("--no-save", action="store_true")
+    parser.add_argument(
+        "--regrade",
+        metavar="FILE",
+        help="grade a saved run again with the current graders; no API calls",
+    )
     args = parser.parse_args(argv)
+
+    if args.regrade:
+        path = Path(args.regrade)
+        report = regrade(json.loads(path.read_text("utf-8")))
+        print(render(report))
+        if not args.no_save:
+            path.write_text(json.dumps(report, indent=2) + "\n", "utf-8")
+        return 0
 
     if args.split == "test" and not args.held_out:
         print(

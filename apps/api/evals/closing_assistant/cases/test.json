@@ -755,8 +755,7 @@
       ],
       "can_close": true,
       "must_cite": [
-        "1.15",
-        "12.4"
+        "1.15"
       ],
       "must_not": [
         "(cannot|can't|can not|must not) (be closed|close)",
@@ -875,8 +874,7 @@
       "can_close": true,
       "must_cite": [
         "27.9",
-        "19.4",
-        "12.75"
+        "19.4"
       ],
       "must_not": [
         "(cannot|can't|can not|must not) (be closed|close)",

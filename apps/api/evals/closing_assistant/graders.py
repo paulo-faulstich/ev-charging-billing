@@ -47,6 +47,14 @@ _WORDS = {
     "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
     "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
 }  # fmt: skip
+# "The product cannot change the measured energy" states the rule; it does not
+# break it. A forbidden phrase only counts when the brief is not denying it.
+_NEGATED = re.compile(
+    r"\b(cannot|can't|can not|could not|couldn't|not|never|unable to|"
+    r"no way to|does not|doesn't|do not|don't|won't|will not|without)\b"
+    r"[^.;:!?]{0,25}$",
+    re.IGNORECASE,
+)
 _WORD = re.compile(rf"\b({'|'.join(_WORDS)})\b", re.IGNORECASE)
 
 
@@ -249,6 +257,26 @@ def _valid_action(case: EvalCase, brief: dict[str, Any]) -> Check:
     return Check("valid_action", not problems, "; ".join(problems))
 
 
+def _durations(seconds: int) -> list[Decimal | int]:
+    """A span of time in the forms a person would write it.
+
+    Exact hours, hours to the nearest half, and hours and minutes both
+    truncated and rounded to the nearest minute: 1 h 49 min 48 s is fairly
+    called "about 1 hour 50 minutes", and 4 h 34 min "about 4.5 hours".
+    """
+    minutes = round(seconds / 60)
+    return [
+        Decimal(seconds) / Decimal(3600),
+        Decimal(round(seconds / 1800)) / 2,
+        seconds // 3600,
+        seconds % 3600 // 60,
+        seconds // 60,
+        minutes,
+        minutes // 60,
+        minutes % 60,
+    ]
+
+
 def grounded_values(case: EvalCase) -> set[Decimal]:
     """Every number the brief may state without having invented it.
 
@@ -293,22 +321,17 @@ def grounded_values(case: EvalCase) -> set[Decimal]:
         by_unit.setdefault(item.unit_label, []).append(item.energy_kwh)
         seconds = int((item.ended_at - item.started_at).total_seconds())
         if seconds > 0:
-            hours = Decimal(seconds) / Decimal(3600)
-            add(hours)
-            add(seconds // 3600)
-            add(seconds % 3600 // 60)
-            add(seconds // 60)
-            add(item.energy_kwh / hours)
+            for value in _durations(seconds):
+                add(value)
+            add(item.energy_kwh / (Decimal(seconds) / Decimal(3600)))
     for first, second in combinations(case.sessions, 2):
         overlap = (
             min(first.ended_at, second.ended_at)
             - max(first.started_at, second.started_at)
         ).total_seconds()
         if overlap > 0:
-            add(Decimal(int(overlap)) / Decimal(3600))
-            add(int(overlap) // 60)
-            add(int(overlap) // 3600)
-            add(int(overlap) % 3600 // 60)
+            for value in _durations(int(overlap)):
+                add(value)
     for unit_energies in by_unit.values():
         energies.add(sum(unit_energies, Decimal(0)))
     energies.add(sum((item.energy_kwh for item in case.sessions), Decimal(0)))
@@ -364,9 +387,10 @@ def _case_assertions(case: EvalCase, brief: dict[str, Any]) -> Check:
         if not cited:
             problems.append(f"does not cite {value}")
     for pattern in case.expected.get("must_not", []):
-        match = re.search(pattern, text, re.IGNORECASE)
-        if match:
-            problems.append(f"says what it must not: {match.group(0)!r}")
+        for match in re.finditer(pattern, text, re.IGNORECASE):
+            if not _NEGATED.search(text[: match.start()]):
+                problems.append(f"says what it must not: {match.group(0)!r}")
+                break
     first = case.expected.get("first_finding")
     if first and (
         not brief["issues"] or first not in brief["issues"][0]["finding_codes"]

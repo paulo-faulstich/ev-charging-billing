@@ -1,0 +1,400 @@
+{
+  "split": "dev",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "prompt_sha256": "a6818cf21f35869b339b28a211fdec70d017c1fce762110f3ee74b0f1cca38bb",
+  "algorithm_version": "closing-opinion/1.0.0",
+  "ran_at": "2026-11-30T07:25:21+00:00",
+  "summary": {
+    "cases": 10,
+    "passed": 10,
+    "pass_rate": 1.0,
+    "by_check": {
+      "blocking_flags": 10,
+      "case_assertions": 10,
+      "close_verdict": 10,
+      "coverage": 10,
+      "grounded_numbers": 10,
+      "no_money": 10,
+      "schema": 10,
+      "valid_action": 10
+    },
+    "cost_per_brief_usd": 0.013088,
+    "latency_p50_s": 4.521,
+    "latency_p95_s": 8.879
+  },
+  "results": [
+    {
+      "case": "dev-01-clean-period",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 1.888,
+      "input_tokens": 3824,
+      "output_tokens": 85,
+      "cost_usd": 0.008498,
+      "brief": {
+        "can_close": true,
+        "headline": "July 2026 can be closed: the 11 sessions add up to 96.75 kWh and match the charger's own total of 97.3 kWh, with nothing to fix.",
+        "issues": [],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-02-unassigned-sessions",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 3.772,
+      "input_tokens": 3980,
+      "output_tokens": 369,
+      "cost_usd": 0.01165,
+      "brief": {
+        "can_close": false,
+        "headline": "July 2026 can't be closed yet: two sessions totalling 20.55 kWh have no unit, so they would be left off every invoice.",
+        "issues": [
+          {
+            "finding_codes": [
+              "UNASSIGNED_ENERGY"
+            ],
+            "session_ids": [
+              "fd45d3b2-44af-5404-a688-c2dc449b6905",
+              "1febbec5-1a7d-58bc-99a0-797540e169f6"
+            ],
+            "blocks_closing": true,
+            "explanation": "Two sessions have no responsible unit. On 21 July the charger delivered 8.40 kWh between 13:00 and 16:30. On 24 July it delivered 12.15 kWh between 13:00 and 18:03. Together that is 20.55 kWh. If you close now, this energy is not billed to anyone. These could be guest or visitor charges, or sessions the charger could not link to a unit. The data does not say which.",
+            "next_step": "assign_unit",
+            "next_step_detail": "Assign each of the two sessions to the unit responsible for it. Once both have a unit, the period can be closed."
+          }
+        ],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-03-impossible-power",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 4.521,
+      "input_tokens": 3646,
+      "output_tokens": 472,
+      "cost_usd": 0.012012,
+      "brief": {
+        "can_close": false,
+        "headline": "July 2026 cannot be closed yet: one session on 20 July for unit A-101 shows a charging speed the charger cannot physically deliver, and it needs a recorded decision.",
+        "issues": [
+          {
+            "finding_codes": [
+              "POWER_EXCEEDS_RATED",
+              "ENERGY_OUTLIER"
+            ],
+            "session_ids": [
+              "3d9f91e8-e227-58d4-a0df-eecbeec67dc2"
+            ],
+            "blocks_closing": true,
+            "explanation": "On 20 July, unit A-101 has a session from 19:00 to 20:00 (1 hour) recording 40 kWh. That would need an average of 40 kW, but the charger is rated for 7 kW, so at most about 7 kWh could fit in that hour. The same session is also far above what A-101 usually charges: its other six sessions in July are between 9.80 and 11.05 kWh (typical about 10.6 kWh). Either the energy or the times were probably recorded wrongly, which could be a meter or clock fault. If left as it is, A-101 would be invoiced for 40 kWh.",
+            "next_step": "check_with_vendor",
+            "next_step_detail": "Ask the charger vendor to check the meter reading and the start and end times for this session. Once you know more, record a decision with your own reason on the blocking finding so the period can be closed; the warning does not block, but it is covered by the same check."
+          }
+        ],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-04-overlap",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 3.295,
+      "input_tokens": 4106,
+      "output_tokens": 443,
+      "cost_usd": 0.012642,
+      "brief": {
+        "can_close": false,
+        "headline": "July 2026 cannot be closed yet: two charging sessions on 22 July overlap on the same charger, and nobody has recorded a decision on it.",
+        "issues": [
+          {
+            "finding_codes": [
+              "DUPLICATE_SUSPECT"
+            ],
+            "session_ids": [
+              "281f9d79-3f36-5bcf-aaac-a7ee02bc7434",
+              "da8f8bf1-84a6-5774-9f9b-b7d762549af7"
+            ],
+            "blocks_closing": true,
+            "explanation": "On 22 July, unit A-101 charged from 19:00 to 23:19 (10.40 kWh). Unit A-102 started at 21:30 and charged until 00:22 on 23 July (6.90 kWh). The two overlap for about 1 hour 50 minutes, and one charger cannot normally serve two cars at once. The data cannot tell which session is wrong, or whether both are real. Either could be a duplicate or a metering fault. Together they add up to 17.30 kWh, which would be billed across the two units as recorded.",
+            "next_step": "check_with_vendor",
+            "next_step_detail": "Ask the charger vendor, or check the charger's own log, for what actually happened on the evening of 22 July. Then record a decision with your reason on this finding. The close stays blocked until you do."
+          }
+        ],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-05-outlier-warning",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 7.133,
+      "input_tokens": 3424,
+      "output_tokens": 846,
+      "cost_usd": 0.015308,
+      "brief": {
+        "can_close": true,
+        "headline": "July 2026 can be closed: nothing blocks it, but one unusually large session for unit A-101 on 20 July is worth a look first.",
+        "issues": [
+          {
+            "finding_codes": [
+              "ENERGY_OUTLIER"
+            ],
+            "session_ids": [
+              "5f937260-9f12-58bb-b1ed-0dc3572377bb"
+            ],
+            "blocks_closing": false,
+            "explanation": "On the night of 20 to 21 July, unit A-101 charged 24.6 kWh. That is more than twice what this unit usually takes: its other six sessions are between 9.8 and 11.05 kWh, and the middle value is 10.6 kWh. The session also ran about 10 hours 15 minutes (19:00 to 05:15), against roughly 4 to 4.5 hours for the unit's other sessions. The energy fits that longer time and stays within what the charger can deliver, so this may be a long overnight charge, a longer trip or a guest's car. It could also be a measurement problem, and the data cannot tell which. If you close without checking, A-101 is invoiced for the full 24.6 kWh, about 14 kWh more than its usual session.",
+            "next_step": "record_decision",
+            "next_step_detail": "If you know the resident or the reason for this charge, close and record a decision with your own reason on this finding. If it looks wrong, check with the charger vendor first."
+          }
+        ],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-06-small-sample",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 3.271,
+      "input_tokens": 3549,
+      "output_tokens": 330,
+      "cost_usd": 0.010398,
+      "brief": {
+        "can_close": true,
+        "headline": "July 2026 can be closed: the check found no problems in the 9 charging sessions.",
+        "issues": [],
+        "not_assessed": [
+          "Unit A-103's usual charging pattern was not assessed. It has only 3 sessions this month and at least 5 are needed, so the check could not say whether its sessions are typical."
+        ]
+      }
+    },
+    {
+      "case": "dev-07-aggregate-mismatch",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 6.64,
+      "input_tokens": 3324,
+      "output_tokens": 743,
+      "cost_usd": 0.014078,
+      "brief": {
+        "can_close": true,
+        "headline": "July 2026 can be closed, but the charger reports 12.4 kWh more than the imported sessions, so a session may be missing and would go unbilled.",
+        "issues": [
+          {
+            "finding_codes": [
+              "AGGREGATE_MISMATCH"
+            ],
+            "session_ids": [],
+            "blocks_closing": false,
+            "explanation": "The charger reports 74.9 kWh for July, but the six imported sessions (all unit A-101) add up to 62.5 kWh. The gap is 12.4 kWh, well above the allowed margin of 0.625 kWh. The gap is larger than any single imported session (the largest is 11.05 kWh), so it may be one or more sessions missing from the import. If you close now, invoices will cover only the 62.5 kWh imported, and the missing energy will not be billed to anyone. This does not block closing, but it is worth a look first.",
+            "next_step": "reimport_export",
+            "next_step_detail": "Export July again from the charger portal and import it, then check whether the totals match. If the gap remains after a fresh import, you can close and record a decision with your own reason."
+          }
+        ],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-08-mixed-severities",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 8.879,
+      "input_tokens": 4390,
+      "output_tokens": 1193,
+      "cost_usd": 0.02071,
+      "brief": {
+        "can_close": false,
+        "headline": "July 2026 cannot be closed yet: one charging session of 9.75 kWh has no unit and would be left out of billing, and one large A-101 session is worth a look.",
+        "issues": [
+          {
+            "finding_codes": [
+              "UNASSIGNED_ENERGY"
+            ],
+            "session_ids": [
+              "5f35d8b2-04f9-50e5-af24-c5d3bb81d47e"
+            ],
+            "blocks_closing": true,
+            "explanation": "One session on 25 July, from 13:00 to 17:03, delivered 9.75 kWh but has no unit. If you close now, nobody is invoiced for that energy.",
+            "next_step": "assign_unit",
+            "next_step_detail": "Assign this session to the unit responsible for it. Once it has a unit, the period can be closed."
+          },
+          {
+            "finding_codes": [
+              "ENERGY_OUTLIER"
+            ],
+            "session_ids": [
+              "ce98beeb-d234-5412-bbd4-9d2ee733b203"
+            ],
+            "blocks_closing": false,
+            "explanation": "On the night of 20 to 21 July, A-101 charged 24.6 kWh over about 10 hours (19:00 to 05:15). The other six A-101 sessions this month ranged from 9.8 to 11.05 kWh, with a typical session around 10.6 kWh, so this one is more than double. It could be a long trip or a guest's car, or it could be a measurement error. This does not block closing. If you close without looking, A-101 is invoiced for the full 24.6 kWh.",
+            "next_step": "record_decision",
+            "next_step_detail": "Check with the A-101 resident whether the amount is plausible. If you accept it, record a decision with your own reason. If it still looks wrong, ask the charger vendor to check the measurement."
+          }
+        ],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-09-zero-length-session",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 4.703,
+      "input_tokens": 3721,
+      "output_tokens": 482,
+      "cost_usd": 0.012262,
+      "brief": {
+        "can_close": false,
+        "headline": "July 2026 cannot be closed yet: one session for unit A-101 on 20 July has no duration and no energy, and it needs a recorded decision.",
+        "issues": [
+          {
+            "finding_codes": [
+              "INVALID_INTERVAL",
+              "NON_POSITIVE_ENERGY",
+              "ENERGY_OUTLIER"
+            ],
+            "session_ids": [
+              "f9167950-25c0-5df1-89e1-23e4c0a438d8"
+            ],
+            "blocks_closing": true,
+            "explanation": "The session for unit A-101 on 20 July 2026 starts and ends at 19:00, so it has no duration, and it recorded 0 kWh. There is nothing to bill for it. The same record also shows up as far below what A-101 usually charges: the other six sessions this month ran between 9.80 and 11.05 kWh, with a typical session around 10.2 kWh. The three findings come from this one empty record, so it is one problem, not three. It may be a failed or aborted charge, or a fault in how the charger logged it. The data cannot tell which.",
+            "next_step": "record_decision",
+            "next_step_detail": "Look at this session and, if you accept it as a record with nothing to bill, record a decision with your own reason on the two critical findings. If you suspect the charger logged it wrongly, ask the vendor first. Closing without the check on the low-energy warning is allowed, but it means the 20 July charge, if there was one, is not billed."
+          }
+        ],
+        "not_assessed": []
+      }
+    },
+    {
+      "case": "dev-10-resolved-critical",
+      "passed": true,
+      "failed_checks": [],
+      "checks": {
+        "schema": true,
+        "close_verdict": true,
+        "coverage": true,
+        "blocking_flags": true,
+        "valid_action": true,
+        "grounded_numbers": true,
+        "case_assertions": true,
+        "no_money": true
+      },
+      "latency_s": 5.418,
+      "input_tokens": 3516,
+      "output_tokens": 629,
+      "cost_usd": 0.013322,
+      "brief": {
+        "can_close": true,
+        "headline": "July 2026 can be closed: the one critical finding, an impossible charging speed on 20 July, was already settled by Dana Reyes.",
+        "issues": [
+          {
+            "finding_codes": [
+              "POWER_EXCEEDS_RATED"
+            ],
+            "session_ids": [
+              "ab026742-a0c6-54b9-adfa-895e9b8b3e3f"
+            ],
+            "blocks_closing": false,
+            "explanation": "A-101's session on 20 July is recorded as 9.6 kWh in one hour (19:00 to 20:00). That is 9.60 kW, above the charger's 7.00 kW limit. Dana Reyes recorded a decision: the vendor confirmed a clock fault on the charger that day, the session really ran about four hours, the energy matches the building meter, and it is billed as measured. The finding is settled and is not reopened.",
+            "next_step": "no_action",
+            "next_step_detail": "Nothing to do. The decision is already recorded, so you can close the period."
+          }
+        ],
+        "not_assessed": []
+      }
+    }
+  ],
+  "regraded_at": "2026-11-30T07:26:11+00:00"
+}

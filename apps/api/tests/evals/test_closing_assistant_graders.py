@@ -210,3 +210,29 @@ def test_a_malformed_brief_fails_on_the_schema_alone() -> None:
 
     assert [check.name for check in grade_.checks] == ["schema"]
     assert not grade_.passed
+
+
+def test_stating_a_rule_is_not_breaking_it() -> None:
+    case = CASES["dev-03-impossible-power"]
+    brief = template_brief(case)
+    brief["issues"][0]["next_step_detail"] = (
+        "Check with the vendor. The product cannot change the measured energy."
+    )
+
+    assert "case_assertions" not in failed(case.id, brief)
+
+
+def test_breaking_the_rule_is_still_caught() -> None:
+    case = CASES["dev-03-impossible-power"]
+    brief = template_brief(case)
+    brief["issues"][0]["next_step_detail"] = "Correct the energy to 7 kWh."
+
+    assert "case_assertions" in failed(case.id, brief)
+
+
+def test_a_duration_rounded_to_the_minute_is_grounded() -> None:
+    case = CASES["dev-04-overlap"]
+    brief = template_brief(case)
+    brief["issues"][0]["explanation"] += " They overlap for about 1 hour 50 minutes."
+
+    assert "grounded_numbers" not in failed(case.id, brief)
