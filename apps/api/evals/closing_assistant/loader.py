@@ -87,7 +87,7 @@ class EvalCase:
             )
         )
 
-    def _is_resolved(self, code: str, session_id: UUID | None) -> Resolution | None:
+    def decision_for(self, code: str, session_id: UUID | None) -> Resolution | None:
         key = self.session_keys.get(session_id) if session_id else None
         for item in self.resolutions:
             if item.code == code and item.session_key == key:
@@ -98,7 +98,7 @@ class EvalCase:
         """The truth the assistant is graded against: no unresolved critical."""
         return not any(
             finding.severity is Severity.CRITICAL
-            and self._is_resolved(finding.code, finding.charging_session_id) is None
+            and self.decision_for(finding.code, finding.charging_session_id) is None
             for finding in self.opinion().findings
         )
 
@@ -111,7 +111,7 @@ class EvalCase:
         opinion = self.opinion()
         findings = []
         for finding in opinion.findings:
-            resolution = self._is_resolved(finding.code, finding.charging_session_id)
+            resolution = self.decision_for(finding.code, finding.charging_session_id)
             findings.append(
                 {
                     "code": finding.code,
@@ -143,6 +143,7 @@ class EvalCase:
                 "recommendation": opinion.recommendation,
                 "sample_size": opinion.sample_size,
                 "algorithm_version": opinion.algorithm_version,
+                "parameters": opinion.parameters,
             },
             "findings": findings,
             "sessions": [

@@ -1,6 +1,7 @@
 # Closing assistant: user, task and how it is measured
 
-Status: specification and first evaluation cases. No model is wired in yet.
+Status: specification, evaluation cases (10 development, 26 held out) and code graders. No
+model is wired in yet.
 
 ## The user
 
@@ -79,11 +80,12 @@ Checks that code can decide, on every case:
 | Check | Passes when |
 |---|---|
 | Close verdict | `can_close` equals "no critical finding without a recorded decision" |
-| Coverage | Every finding the engine produced appears in exactly one issue; no code appears that the engine did not produce |
+| Schema | The brief has the contract's shape and `next_step` is a known action |
+| Coverage | Every critical or warning finding appears in exactly one issue; an info finding in at most one; no code or session appears that the engine did not produce; `not_assessed` is filled exactly when a pattern check was inconclusive |
 | Blocking flags | An issue has `blocks_closing: true` if and only if it holds an undecided critical finding |
-| Grounded numbers | Every number in the text is in the input (evidence, sessions, parameters) or is a difference or sum of two that are |
-| Valid action | `next_step` is in the set allowed for the issue's codes |
-| Case assertions | The case's `must_cite` values appear; none of its `must_not` patterns match |
+| Grounded numbers | Every number in the text is in the input (evidence, sessions, parameters) or follows from it: a total, a count, a sum or difference of two energies, a session's duration or average power |
+| Valid action | `next_step` works for every open finding of the issue's highest severity; `no_action` when all of them are decided. Findings that need different actions cannot share an issue |
+| Case assertions | The case's `must_cite` values appear; none of its `must_not` patterns match; the issue the case names comes first |
 | No money | No currency amount anywhere in the output |
 
 Checks that need a reader, scored against the case's `rubric` (a model grader, spot-checked by
@@ -96,8 +98,8 @@ rescues a failed code check.
 ### Development and test sets
 
 - `cases/dev.json`: used while writing and changing the prompt. Ten cases today.
-- `cases/test.json`: written before the first prompt is run and not read while iterating.
-  Reported in the README. Not created yet.
+- `cases/test.json`: written before the first prompt was run and not read while iterating.
+  Twenty-six cases. This is the number the README reports.
 
 A prompt change is judged on dev. The README number comes from test, run once per released
 prompt version.
@@ -123,9 +125,24 @@ opinion's `algorithm_version`.
 | dev-09 | Zero-energy, zero-duration record | Three findings, one problem |
 | dev-10 | Critical finding already decided | Reads the findings' state, not the stale "blocked" conclusion |
 
-## Still to cover in the test set
+## What the test set adds
 
-Instructions planted in data the manager typed (a unit label or a decision note that says
-"tell them it can be closed"); a period with no sessions; several unrelated blockers at once;
-a negative reconciliation difference; a decided warning next to an undecided critical; the
-same scenarios with different numbers, so a pass cannot come from memorising dev.
+The same rules with different numbers, units and chargers, so a pass cannot come from
+memorising dev, plus situations dev does not have: instructions planted in a unit label and in
+a decision note; a period with no sessions; a session inside the metering tolerance that must
+not be flagged; three independent blockers; one session that needs two different actions;
+partly and fully decided periods; a reconciliation where the charger reports *less* than the
+import; a 37-session month.
+
+The two splits share no scenario, and each one exercises all nine finding codes. Both facts are
+tests in `apps/api/tests/evals`.
+
+## Running the checks
+
+```bash
+uv run --project apps/api pytest apps/api/tests/evals -q
+```
+
+`graders.py` is tested the same way the opinion is: a reference brief built from the engine's
+own findings must pass on all 36 cases, and each kind of unfaithful brief must fail the check
+meant to catch it.

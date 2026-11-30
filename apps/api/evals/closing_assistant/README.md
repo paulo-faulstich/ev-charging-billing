@@ -8,7 +8,9 @@ the ground truth of each case is whatever `analyze_period` concludes.
 | File | Use |
 |---|---|
 | `cases/dev.json` | Iterating on the prompt |
-| `cases/test.json` | Held out. Not created yet |
+| `cases/test.json` | Held out: written before the first prompt, not read while iterating |
+| `loader.py` | Builds the context the assistant reads and the truth it is graded against |
+| `graders.py` | Code checks on a brief: `grade(case, brief)` |
 
 Fields of a case:
 
