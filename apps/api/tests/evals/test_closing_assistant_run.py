@@ -1,6 +1,7 @@
 """The runner, exercised without a network."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -147,3 +148,59 @@ def test_regrading_keeps_the_briefs_and_what_they_cost() -> None:
     assert again["summary"] == first["summary"]
     assert again["ran_at"] == first["ran_at"]
     assert again["prompt_sha256"] == first["prompt_sha256"]
+
+
+def test_several_trials_per_case_show_which_cases_are_unstable() -> None:
+    calls: dict[str, int] = {}
+
+    def flaky(case: EvalCase) -> Completion:
+        calls[case.id] = calls.get(case.id, 0) + 1
+        brief = template_complete(case).brief
+        assert brief is not None
+        if case.id == "dev-02-unassigned-sessions" and calls[case.id] == 2:
+            brief["can_close"] = True
+        return Completion(brief=brief, latency_s=1.0)
+
+    once = run(DEV, template_complete, model="template", prompt_version="v1")
+    report = run(DEV, flaky, model="template", prompt_version="v1", trials=3)
+    summary = report["summary"]
+
+    assert set(calls.values()) == {3}
+    assert (summary["cases"], summary["distinct_cases"], summary["trials"]) == (
+        30,
+        10,
+        3,
+    )
+    assert summary["passed"] == once["summary"]["passed"] * 3 - 1
+    assert summary["cases_passing_every_trial"] == once["summary"]["passed"] - 1
+    assert "dev-02-unassigned-sessions #2: close_verdict" in render(report)
+
+
+def test_regrading_keeps_every_trial_and_the_judge_verdicts() -> None:
+    report = run(
+        DEV, template_complete, model="template", prompt_version="v1", trials=2
+    )
+    report["results"][3]["rubric"] = {"plain_language": {"passed": False}}
+    report["summary"]["rubric"] = {"judge_model": "fake"}
+
+    again = regrade(report)
+
+    assert len(again["results"]) == 20
+    assert [item["trial"] for item in again["results"][:4]] == [1, 2, 1, 2]
+    assert again["results"][3]["rubric"] == {"plain_language": {"passed": False}}
+    assert again["summary"]["rubric"] == {"judge_model": "fake"}
+
+
+def test_a_held_out_run_is_not_drawn_twice(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import evals.closing_assistant.run as runner
+
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results" / "test-template.json").write_text("{}", "utf-8")
+    monkeypatch.setattr(runner, "HERE", tmp_path)
+
+    assert main(["--split", "test", "--held-out"]) == 2
+    assert "already exists" in capsys.readouterr().err

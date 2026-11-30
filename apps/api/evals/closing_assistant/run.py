@@ -139,13 +139,27 @@ def _percentile(values: list[float], fraction: float) -> float:
 
 
 def run(
-    cases: list[EvalCase], complete: Complete, *, model: str, prompt_version: str
+    cases: list[EvalCase],
+    complete: Complete,
+    *,
+    model: str,
+    prompt_version: str,
+    trials: int = 1,
 ) -> dict[str, Any]:
+    """Ask for a brief `trials` times per case and grade each one.
+
+    A model does not answer the same way twice. One sample per case cannot
+    tell a better prompt from a lucky draw, so the number worth reporting is a
+    rate over several samples, with the cases that fail only sometimes named.
+    """
     results: list[dict[str, Any]] = []
-    for index, case in enumerate(cases, start=1):
+    plan = [(case, trial) for case in cases for trial in range(1, trials + 1)]
+    for index, (case, trial) in enumerate(plan, start=1):
         completion = complete(case)
         print(
-            f"  [{index}/{len(cases)}] {case.id}  {completion.latency_s:.1f}s"
+            f"  [{index}/{len(plan)}] {case.id}"
+            + (f" #{trial}" if trials > 1 else "")
+            + f"  {completion.latency_s:.1f}s"
             + (f"  {completion.error}" if completion.error else ""),
             file=sys.stderr,
             flush=True,
@@ -167,6 +181,7 @@ def run(
         results.append(
             {
                 "case": case.id,
+                "trial": trial,
                 "passed": all(item["passed"] for item in checks),
                 "failed_checks": [item for item in checks if not item["passed"]],
                 "checks": {item["name"]: item["passed"] for item in checks},
@@ -196,6 +211,12 @@ def run(
         "ran_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "summary": {
             "cases": len(results),
+            "distinct_cases": len(cases),
+            "trials": trials,
+            "cases_passing_every_trial": sum(
+                all(item["passed"] for item in results if item["case"] == case.id)
+                for case in cases
+            ),
             "passed": sum(item["passed"] for item in results),
             "pass_rate": (
                 round(sum(item["passed"] for item in results) / len(results), 4)
@@ -229,10 +250,14 @@ def regrade(report: dict[str, Any]) -> dict[str, Any]:
     sample the model again until it passes. The briefs, tokens and latencies
     are the ones recorded; only the verdicts are recomputed.
     """
-    saved = {item["case"]: item for item in report["results"]}
+    saved: dict[str, list[dict[str, Any]]] = {}
+    for item in report["results"]:
+        saved.setdefault(item["case"], []).append(item)
+    trials = max((len(items) for items in saved.values()), default=1)
+    queue = {case_id: iter(items) for case_id, items in saved.items()}
 
     def replay(case: EvalCase) -> Completion:
-        item = saved[case.id]
+        item = next(queue[case.id])
         return Completion(
             brief=item["brief"],
             latency_s=item["latency_s"],
@@ -243,8 +268,17 @@ def regrade(report: dict[str, Any]) -> dict[str, Any]:
 
     cases = [case for case in load_cases(report["split"]) if case.id in saved]
     fresh = run(
-        cases, replay, model=report["model"], prompt_version=report["prompt_version"]
+        cases,
+        replay,
+        model=report["model"],
+        prompt_version=report["prompt_version"],
+        trials=trials,
     )
+    for old, new in zip(report["results"], fresh["results"], strict=True):
+        if "rubric" in old:
+            new["rubric"] = old["rubric"]
+    if "rubric" in report["summary"]:
+        fresh["summary"]["rubric"] = report["summary"]["rubric"]
     fresh["prompt_sha256"] = report["prompt_sha256"]
     fresh["regraded_at"] = fresh["ran_at"]
     fresh["ran_at"] = report["ran_at"]
@@ -256,7 +290,14 @@ def render(report: dict[str, Any]) -> str:
     lines = [
         (
             f"{report['model']} · prompt {report['prompt_version']} · "
-            f"{report['split']} · {summary['passed']}/{summary['cases']} cases pass"
+            f"{report['split']} · {summary['passed']}/{summary['cases']} briefs pass"
+            + (
+                f" · {summary['cases_passing_every_trial']}/"
+                f"{summary['distinct_cases']} cases pass every one of "
+                f"{summary['trials']} trials"
+                if summary.get("trials", 1) > 1
+                else ""
+            )
         ),
         "",
     ]
@@ -274,7 +315,10 @@ def render(report: dict[str, Any]) -> str:
         lines.append("\nFailures:")
         for item in failures:
             for check in item["failed_checks"]:
-                lines.append(f"  {item['case']}: {check['name']}: {check['detail']}")
+                trial = f" #{item['trial']}" if summary.get("trials", 1) > 1 else ""
+                lines.append(
+                    f"  {item['case']}{trial}: {check['name']}: {check['detail']}"
+                )
     return "\n".join(lines)
 
 
@@ -287,6 +331,9 @@ def main(argv: list[str] | None = None) -> int:
         "--held-out",
         action="store_true",
         help="required to run the test split; once per released prompt version",
+    )
+    parser.add_argument(
+        "--trials", type=int, default=1, help="briefs to request per case"
     )
     parser.add_argument("--no-save", action="store_true")
     parser.add_argument(
@@ -321,17 +368,29 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         complete = anthropic_complete(args.model, load_prompt(args.prompt), api_key)
 
+    name = (
+        f"{args.split}-{TEMPLATE}.json"
+        if args.model == TEMPLATE
+        else f"{args.split}-{args.prompt}-{args.model}.json"
+    )
+    path = HERE / "results" / name
+    if args.split == "test" and path.exists() and not args.no_save:
+        print(
+            f"{name} already exists. The held-out split runs once per prompt "
+            "version and model; a second draw would be picking the better sample.",
+            file=sys.stderr,
+        )
+        return 2
+
     report = run(
-        load_cases(args.split), complete, model=args.model, prompt_version=args.prompt
+        load_cases(args.split),
+        complete,
+        model=args.model,
+        prompt_version=args.prompt,
+        trials=args.trials,
     )
     print(render(report))
     if not args.no_save:
-        name = (
-            f"{args.split}-{TEMPLATE}.json"
-            if args.model == TEMPLATE
-            else f"{args.split}-{args.prompt}-{args.model}.json"
-        )
-        path = HERE / "results" / name
         path.write_text(json.dumps(report, indent=2) + "\n", "utf-8")
         print(f"\nSaved to {path.relative_to(HERE.parents[1])}")
     return 0

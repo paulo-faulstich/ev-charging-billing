@@ -103,7 +103,9 @@ def score(report: dict[str, Any], judge: Judge, *, judge_model: str) -> dict[str
         item["rubric"] = verdict
         judged += verdict is not None
         print(
-            f"  [{index}/{len(report['results'])}] {item['case']}  "
+            f"  [{index}/{len(report['results'])}] {item['case']}"
+            + (f" #{item['trial']}" if item.get("trial", 1) > 1 else "")
+            + "  "
             + (
                 "".join("✓" if verdict[name]["passed"] else "✗" for name in CRITERIA)
                 if verdict
@@ -158,7 +160,11 @@ def render(report: dict[str, Any]) -> str:
         f"  code checks and rubric   {rubric['passed_code_and_rubric']}/{total}"
     )
     failed = [
-        (item["case"], name, item["rubric"][name]["reasoning"])
+        (
+            item["case"] + (f" #{item['trial']}" if item.get("trial", 1) > 1 else ""),
+            name,
+            item["rubric"][name]["reasoning"],
+        )
         for item in report["results"]
         if item["rubric"]
         for name in CRITERIA
@@ -187,7 +193,8 @@ def review_sheet(report: dict[str, Any]) -> str:
         if not item.get("rubric"):
             continue
         brief = item["brief"]
-        lines += ["", f"## {item['case']}", "", f"**{brief['headline']}**", ""]
+        trial = f" (trial {item['trial']})" if item.get("trial", 1) > 1 else ""
+        lines += ["", f"## {item['case']}{trial}", "", f"**{brief['headline']}**", ""]
         for issue in brief["issues"]:
             flag = "blocks" if issue["blocks_closing"] else "does not block"
             lines += [
