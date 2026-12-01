@@ -211,7 +211,7 @@ export function PeriodClose({
             ? null
             : status === 409
               ? "The month changed since the analysis. Run it again."
-              : "The explanations could not be written this time. Everything below is unaffected.",
+              : "New explanations could not be written this time. Everything below is unaffected.",
         );
       } finally {
         setBusy(null);
@@ -446,6 +446,7 @@ export function PeriodClose({
               <>
                 The explanations below were written by an AI model from this
                 analysis and checked against it. It decides nothing.
+                {briefNotice ? ` ${briefNotice}` : null}
               </>
             ) : (
               <>

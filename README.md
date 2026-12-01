@@ -111,7 +111,10 @@ like five problems, in the rule engine's vocabulary. The closing brief is an opt
 top: a language model retells the opinion for the building manager. Can I close, what is in the
 way, what do I do next.
 
-The model explains and never decides:
+![Closing page for May 2026: the month cannot be closed, three problems to resolve, each explained in plain language with its next step](docs/screenshots/closing.png)
+
+The page groups the findings into problems by rule and counts them itself; the model's text
+appears only inside the rows. The model explains and never decides:
 
 - It is given the findings and the sessions, and no tariff or amounts.
 - The server checks every brief against the findings before returning it: whether the period
