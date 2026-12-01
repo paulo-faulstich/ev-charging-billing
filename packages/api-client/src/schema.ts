@@ -278,6 +278,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/billing-periods/{period_id}/closing-brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Closing Brief
+         * @description Explain the period's opinion in plain language, written by a model.
+         *
+         *     The brief never decides anything. It is written from the stored findings,
+         *     checked against them before it is returned, and recorded as a run. When it
+         *     cannot be produced the response says why and the opinion is unaffected.
+         */
+        post: operations["write_closing_brief_v1_billing_periods__period_id__closing_brief_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/billing-periods/{period_id}/findings": {
         parameters: {
             query?: never;
@@ -502,6 +526,21 @@ export interface components {
             /** File */
             file?: string | null;
         };
+        /** BriefIssueResponse */
+        BriefIssueResponse: {
+            /** Findingcodes */
+            findingCodes: string[];
+            /** Sessionids */
+            sessionIds: string[];
+            /** Blocksclosing */
+            blocksClosing: boolean;
+            /** Explanation */
+            explanation: string;
+            /** Nextstep */
+            nextStep: string;
+            /** Nextstepdetail */
+            nextStepDetail: string;
+        };
         /** ChargingCardListResponse */
         ChargingCardListResponse: {
             /** Items */
@@ -563,6 +602,29 @@ export interface components {
             period: components["schemas"]["BillingPeriodResponse"];
             /** Invoices */
             invoices: components["schemas"]["InvoiceResponse"][];
+        };
+        /**
+         * ClosingBriefResponse
+         * @description A model-written explanation of the opinion. The opinion stays the authority.
+         */
+        ClosingBriefResponse: {
+            /**
+             * Insightrunid
+             * Format: uuid
+             */
+            insightRunId: string;
+            /** Model */
+            model: string;
+            /** Promptversion */
+            promptVersion: string;
+            /** Canclose */
+            canClose: boolean;
+            /** Headline */
+            headline: string;
+            /** Issues */
+            issues: components["schemas"]["BriefIssueResponse"][];
+            /** Notassessed */
+            notAssessed: string[];
         };
         /** ClosingOpinionResponse */
         ClosingOpinionResponse: {
@@ -896,6 +958,11 @@ export interface components {
          * @enum {string}
          */
         OrganizationRole: "manager" | "resident" | "technical_operator";
+        /** PeriodBriefResponse */
+        PeriodBriefResponse: {
+            period: components["schemas"]["BillingPeriodResponse"];
+            brief: components["schemas"]["ClosingBriefResponse"];
+        };
         /** PeriodOpinionResponse */
         PeriodOpinionResponse: {
             period: components["schemas"]["BillingPeriodResponse"];
@@ -2148,6 +2215,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_closing_brief_v1_billing_periods__period_id__closing_brief_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Resident-Context"?: string | null;
+            };
+            path: {
+                period_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodBriefResponse"];
+                };
+            };
+            /** @description Invalid or missing bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
+                };
+            };
+            /** @description Organization membership and manager role required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
+                };
+            };
+            /** @description Period not found in this organization. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
+                };
+            };
+            /** @description No opinion for the period, or it is out of date. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The model produced no brief that may be shown. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
+                };
+            };
+            /** @description No language model is configured in this deployment. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
                 };
             };
         };

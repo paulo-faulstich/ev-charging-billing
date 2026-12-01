@@ -1,4 +1,4 @@
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import UUID
 
 from app.modules.billing.domain.invoice import InvoiceView
@@ -84,6 +84,27 @@ class BillingRepository(Protocol):
         organization_id: UUID,
         period_id: UUID,
     ) -> tuple[PersistedFinding, ...]: ...
+
+    async def has_opinion(
+        self,
+        organization_id: UUID,
+        period_id: UUID,
+    ) -> bool: ...
+
+    async def record_brief(
+        self,
+        organization_id: UUID,
+        period: BillingPeriodView,
+        *,
+        algorithm_version: str,
+        parameters: dict[str, Any],
+        dataset_checksum: str,
+        sample_size: int,
+        conclusion: str,
+        severity: str,
+        confidence: str,
+        headline: str,
+    ) -> UUID: ...
 
     async def decide_finding(
         self,

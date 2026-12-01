@@ -16,10 +16,15 @@ from app.modules.billing.application.manage_periods import (
 )
 from app.modules.billing.application.ports import BillingRepository
 from app.modules.billing.application.render_invoice import RenderInvoiceDocument
+from app.modules.billing.application.write_brief import BriefWriter, WriteClosingBrief
+from app.modules.billing.infrastructure.anthropic_brief_writer import (
+    AnthropicBriefWriter,
+)
 from app.modules.billing.infrastructure.pdf_renderer import PdfInvoiceRenderer
 from app.modules.billing.infrastructure.repository import SqlAlchemyBillingRepository
 from app.modules.identity.domain.auth import OrganizationRole, OrganizationScope
 from app.modules.identity.presentation.dependencies import current_scope
+from app.shared.config import Settings, get_settings
 from app.shared.database import get_db_session
 
 
@@ -87,6 +92,24 @@ def get_render_invoice_document(
     repository: Annotated[BillingRepository, Depends(get_billing_repository)],
 ) -> RenderInvoiceDocument:
     return RenderInvoiceDocument(repository, PdfInvoiceRenderer())
+
+
+def get_brief_writer(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> BriefWriter | None:
+    """The model adapter, or nothing when this deployment has no key."""
+    if not settings.anthropic_api_key:
+        return None
+    return AnthropicBriefWriter(
+        settings.anthropic_api_key, settings.closing_brief_model
+    )
+
+
+def get_write_closing_brief(
+    repository: Annotated[BillingRepository, Depends(get_billing_repository)],
+    writer: Annotated[BriefWriter | None, Depends(get_brief_writer)],
+) -> WriteClosingBrief:
+    return WriteClosingBrief(repository, writer)
 
 
 async def billing_reader_scope(

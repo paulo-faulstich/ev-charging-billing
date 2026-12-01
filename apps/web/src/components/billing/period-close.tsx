@@ -13,7 +13,9 @@ import {
   listBillingPeriods,
   listInvoices,
   openBillingPeriod,
+  writeClosingBrief,
   type BillingPeriodResponse,
+  type ClosingBriefResponse,
   type ClosingOpinionResponse,
   type InvoiceResponse,
   type PersistedFindingResponse,
@@ -24,6 +26,7 @@ import { useResidentContext } from "@/lib/billing/resident-context";
 import {
   confidenceLabel,
   findingTitle,
+  nextStepLabel,
   severityName,
 } from "@/lib/vocabulary";
 
@@ -84,8 +87,15 @@ export function PeriodClose({
     periodValue: string;
     opinion: ClosingOpinionResponse;
   } | null>(null);
+  // A brief explains the findings as they stood when it was written. It is
+  // keyed to the load it was written against, so recording a decision or
+  // reloading the period drops it instead of leaving stale advice on screen.
+  const [briefFor, setBriefFor] = useState<{
+    key: string;
+    brief: ClosingBriefResponse;
+  } | null>(null);
   const [busy, setBusy] = useState<
-    "opinion" | "close" | "decision" | "open" | null
+    "opinion" | "brief" | "close" | "decision" | "open" | null
   >(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [generation, setGeneration] = useState(0);
@@ -167,6 +177,31 @@ export function PeriodClose({
       setBusy(null);
     }
   }, [state, accessToken, periodValue]);
+
+  const runBrief = useCallback(async () => {
+    if (state.status !== "ready") return;
+    setBusy("brief");
+    setNotice(null);
+    try {
+      const result = await writeClosingBrief(state.period.id, accessToken, {
+        baseUrl: apiUrl,
+      });
+      setBriefFor({ key: requestKey, brief: result.brief });
+    } catch (error: unknown) {
+      // Every refusal leaves the opinion on screen untouched, so the message
+      // only has to say why there is no brief.
+      const status = error instanceof ApiError ? error.status : null;
+      setNotice(
+        status === 503
+          ? "The plain-language brief is not enabled in this environment."
+          : status === 409
+            ? "The period changed since the opinion was generated. Generate the opinion again."
+            : "No brief could be produced. The opinion and its findings are unaffected.",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }, [state, accessToken, requestKey]);
 
   const runClose = useCallback(async () => {
     if (state.status !== "ready") return;
@@ -283,6 +318,7 @@ export function PeriodClose({
   const opinion =
     opinionFor?.periodValue === periodValue ? opinionFor.opinion : null;
   const canClose = readiness.canClose && opinion != null;
+  const brief = briefFor?.key === requestKey ? briefFor.brief : null;
 
   return (
     <section className="period-close" aria-labelledby="period-close-title">
@@ -392,6 +428,16 @@ export function PeriodClose({
           >
             {busy === "opinion" ? "Analysing…" : "Generate AI closing opinion"}
           </button>
+          {opinion ? (
+            <button
+              type="button"
+              className="primary-dashboard-action compact"
+              onClick={() => void runBrief()}
+              disabled={busy != null}
+            >
+              {busy === "brief" ? "Writing…" : "Explain in plain language"}
+            </button>
+          ) : null}
           <button
             type="button"
             className="primary-dashboard-action compact"
@@ -409,6 +455,8 @@ export function PeriodClose({
           ) : null}
         </div>
       ) : null}
+
+      {brief ? <ClosingBrief brief={brief} /> : null}
 
       {opinion ? (
         <div className="closing-opinion">
@@ -476,6 +524,61 @@ export function PeriodClose({
         </div>
       ) : null}
     </section>
+  );
+}
+
+
+/** The opinion, retold for the person who has to act on it.
+ *
+ * A language model writes this from the findings and the server refuses to
+ * return it unless it agrees with them. It is placed above the opinion and
+ * says what it is, because the opinion and its findings remain the record.
+ */
+function ClosingBrief({ brief }: { brief: ClosingBriefResponse }) {
+  return (
+    <div className="closing-brief" aria-labelledby="closing-brief-title">
+      <div className="dashboard-section-heading">
+        <h3 id="closing-brief-title">In plain language</h3>
+        <span>{brief.canClose ? "Can be closed" : "Cannot be closed yet"}</span>
+      </div>
+      <p className="closing-brief-headline">{brief.headline}</p>
+      {brief.issues.length > 0 ? (
+        <ol className="closing-brief-issues">
+          {brief.issues.map((issue, index) => (
+            <li
+              key={`${issue.findingCodes.join("-")}-${index}`}
+              className={issue.blocksClosing ? "blocking" : undefined}
+            >
+              <span className="closing-brief-tag">
+                {issue.blocksClosing
+                  ? "Blocks the closing"
+                  : "Does not block the closing"}
+              </span>
+              <p>{issue.explanation}</p>
+              <p className="closing-brief-step">
+                <strong>{nextStepLabel(issue.nextStep)}.</strong>{" "}
+                {issue.nextStepDetail}
+              </p>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {brief.notAssessed.length > 0 ? (
+        <div className="closing-brief-not-assessed">
+          <p className="utility-label">Not assessed</p>
+          <ul>
+            {brief.notAssessed.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <p className="invoice-note">
+        Written by an AI model ({brief.model}) from the findings of the closing
+        opinion, and checked against them before being shown. The opinion and
+        its findings below are the record; this text decides nothing.
+      </p>
+    </div>
   );
 }
 

@@ -1502,6 +1502,132 @@
         }
       }
     },
+    "/v1/billing-periods/{period_id}/closing-brief": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Write Closing Brief",
+        "description": "Explain the period's opinion in plain language, written by a model.\n\nThe brief never decides anything. It is written from the stored findings,\nchecked against them before it is returned, and recorded as a run. When it\ncannot be produced the response says why and the opinion is unaffected.",
+        "operationId": "write_closing_brief_v1_billing_periods__period_id__closing_brief_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Period Id"
+            }
+          },
+          {
+            "name": "X-Resident-Context",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Resident-Context"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodBriefResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Organization membership and manager role required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Period not found in this organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No opinion for the period, or it is out of date.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The model produced no brief that may be shown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No language model is configured in this deployment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/billing-periods/{period_id}/findings": {
       "get": {
         "tags": [
@@ -2415,6 +2541,51 @@
         "type": "object",
         "title": "Body_preview_import_v1_import_batches_preview_post"
       },
+      "BriefIssueResponse": {
+        "properties": {
+          "findingCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Findingcodes"
+          },
+          "sessionIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Sessionids"
+          },
+          "blocksClosing": {
+            "type": "boolean",
+            "title": "Blocksclosing"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "nextStep": {
+            "type": "string",
+            "title": "Nextstep"
+          },
+          "nextStepDetail": {
+            "type": "string",
+            "title": "Nextstepdetail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "findingCodes",
+          "sessionIds",
+          "blocksClosing",
+          "explanation",
+          "nextStep",
+          "nextStepDetail"
+        ],
+        "title": "BriefIssueResponse"
+      },
       "ChargingCardListResponse": {
         "properties": {
           "items": {
@@ -2554,6 +2725,57 @@
           "invoices"
         ],
         "title": "ClosePeriodResponse"
+      },
+      "ClosingBriefResponse": {
+        "properties": {
+          "insightRunId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Insightrunid"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "promptVersion": {
+            "type": "string",
+            "title": "Promptversion"
+          },
+          "canClose": {
+            "type": "boolean",
+            "title": "Canclose"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/BriefIssueResponse"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "notAssessed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notassessed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "insightRunId",
+          "model",
+          "promptVersion",
+          "canClose",
+          "headline",
+          "issues",
+          "notAssessed"
+        ],
+        "title": "ClosingBriefResponse",
+        "description": "A model-written explanation of the opinion. The opinion stays the authority."
       },
       "ClosingOpinionResponse": {
         "properties": {
@@ -3345,6 +3567,22 @@
           "technical_operator"
         ],
         "title": "OrganizationRole"
+      },
+      "PeriodBriefResponse": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/BillingPeriodResponse"
+          },
+          "brief": {
+            "$ref": "#/components/schemas/ClosingBriefResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "brief"
+        ],
+        "title": "PeriodBriefResponse"
       },
       "PeriodOpinionResponse": {
         "properties": {

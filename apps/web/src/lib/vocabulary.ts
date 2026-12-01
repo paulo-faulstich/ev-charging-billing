@@ -23,6 +23,19 @@ export function findingTitle(code: string): string {
   return FINDING_TITLES[code] ?? code;
 }
 
+/** What the closing brief may tell the manager to do next. */
+const NEXT_STEP_LABELS: Record<string, string> = {
+  assign_unit: "Assign the session to a unit",
+  record_decision: "Record a decision",
+  reimport_export: "Import the charger export again",
+  check_with_vendor: "Check with the charger vendor",
+  no_action: "Nothing to do",
+};
+
+export function nextStepLabel(step: string): string {
+  return NEXT_STEP_LABELS[step] ?? step;
+}
+
 /** Severities as they are counted: "2 critical · 1 warning". */
 const SEVERITY_COUNT_LABELS: Record<string, [string, string]> = {
   critical: ["critical", "critical"],

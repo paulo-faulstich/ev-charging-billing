@@ -46,3 +46,11 @@ def test_import_detail_openapi_declares_not_found_response() -> None:
             }
         },
     }
+
+
+def test_the_closing_brief_declares_every_way_it_can_decline() -> None:
+    responses = _operation("/v1/billing-periods/{period_id}/closing-brief", "post")[
+        "responses"
+    ]
+
+    assert {"200", "401", "403", "404", "409", "502", "503"} <= set(responses)

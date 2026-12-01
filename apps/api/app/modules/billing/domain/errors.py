@@ -81,3 +81,27 @@ class FindingNotFound(LookupError):
 
 class FindingAlreadyDecided(RuntimeError):
     """A finding carries one decision; a second would overwrite the first."""
+
+
+class OpinionRequired(RuntimeError):
+    """A brief explains an opinion. There is none for this period yet."""
+
+
+class OpinionStale(RuntimeError):
+    """The period's data changed after the opinion was generated."""
+
+
+class AssistantNotConfigured(RuntimeError):
+    """This deployment has no language model configured. The opinion stands alone."""
+
+
+class AssistantFailed(RuntimeError):
+    """The model did not produce a brief that may be shown.
+
+    Either the call failed or what came back contradicted the engine. In both
+    cases the manager keeps the opinion and sees no brief.
+    """
+
+    def __init__(self, problems: tuple[str, ...]) -> None:
+        super().__init__("; ".join(problems))
+        self.problems = problems

@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import Field
 
+from app.modules.billing.application.write_brief import WrittenBrief
 from app.modules.billing.domain.calculation import energy_value_in_band
 from app.modules.billing.domain.invoice import InvoiceItemView, InvoiceView
 from app.modules.billing.domain.opinion import (
@@ -165,6 +166,54 @@ class ClosingOpinionResponse(ApiSchema):
 class PeriodOpinionResponse(ApiSchema):
     period: BillingPeriodResponse
     opinion: ClosingOpinionResponse
+
+
+class BriefIssueResponse(ApiSchema):
+    finding_codes: list[str]
+    session_ids: list[UUID]
+    blocks_closing: bool
+    explanation: str
+    next_step: str
+    next_step_detail: str
+
+
+class ClosingBriefResponse(ApiSchema):
+    """A model-written explanation of the opinion. The opinion stays the authority."""
+
+    insight_run_id: UUID
+    model: str
+    prompt_version: str
+    can_close: bool
+    headline: str
+    issues: list[BriefIssueResponse]
+    not_assessed: list[str]
+
+    @classmethod
+    def from_written(cls, written: WrittenBrief) -> "ClosingBriefResponse":
+        return cls(
+            insight_run_id=written.run_id,
+            model=written.model,
+            prompt_version=written.prompt_version,
+            can_close=written.brief.can_close,
+            headline=written.brief.headline,
+            issues=[
+                BriefIssueResponse(
+                    finding_codes=list(issue.finding_codes),
+                    session_ids=[UUID(value) for value in issue.session_ids],
+                    blocks_closing=issue.blocks_closing,
+                    explanation=issue.explanation,
+                    next_step=issue.next_step,
+                    next_step_detail=issue.next_step_detail,
+                )
+                for issue in written.brief.issues
+            ],
+            not_assessed=list(written.brief.not_assessed),
+        )
+
+
+class PeriodBriefResponse(ApiSchema):
+    period: BillingPeriodResponse
+    brief: ClosingBriefResponse
 
 
 class InvoiceItemResponse(ApiSchema):

@@ -2669,6 +2669,78 @@ textarea {
   font-weight: 700;
 }
 
+.closing-brief {
+  margin-top: 1.5rem;
+  padding: 1.2rem 1.3rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.closing-brief h3 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.closing-brief-headline {
+  margin: 0.9rem 0 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.closing-brief-issues {
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+  list-style: none;
+}
+
+.closing-brief-issues li {
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--line);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.closing-brief-issues li.blocking {
+  border-left-color: var(--warn);
+}
+
+.closing-brief-issues p {
+  margin: 0.35rem 0 0;
+  color: var(--ink);
+}
+
+.closing-brief-tag {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.closing-brief-issues li.blocking .closing-brief-tag {
+  color: var(--amber-deep);
+}
+
+.closing-brief-issues .closing-brief-step {
+  color: var(--muted);
+}
+
+.closing-brief-not-assessed {
+  margin-top: 1rem;
+}
+
+.closing-brief-not-assessed ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
 .opinion-findings {
   margin: 1rem 0 0;
   padding: 0;

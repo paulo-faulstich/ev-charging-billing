@@ -836,3 +836,40 @@ async def test_resident_scope_cannot_read_another_units_invoice(
         await RenderInvoiceDocument(repository, PdfInvoiceRenderer()).execute(
             scope, other.id
         )
+
+
+async def test_a_recorded_brief_is_kept_as_a_run_and_never_counts_as_an_opinion(
+    async_session: AsyncSession,
+) -> None:
+    ids = await seed_tenant(async_session)
+    repository = SqlAlchemyBillingRepository(async_session)
+    period = await repository.open_period(ids["organization"], None, PERIOD)
+    await async_session.commit()
+
+    run_id = await repository.record_brief(
+        ids["organization"],
+        period,
+        algorithm_version="closing-brief/v3",
+        parameters={"model": "a-model", "brief": {"headline": "Nothing to fix."}},
+        dataset_checksum="0" * 64,
+        sample_size=0,
+        conclusion="can_close",
+        severity="info",
+        confidence="high",
+        headline="Nothing to fix.",
+    )
+
+    run = await async_session.get(InsightRunModel, run_id)
+    assert run is not None
+    assert run.kind == "closing_brief"
+    assert run.parameters["brief"] == {"headline": "Nothing to fix."}
+    assert await repository.has_opinion(ids["organization"], period.id) is False
+    assert await repository.list_findings(ids["organization"], period.id) == ()
+
+
+async def test_a_period_with_an_opinion_run_has_an_opinion(
+    async_session: AsyncSession,
+) -> None:
+    repository, ids, period_id, _ = await ready_to_close(async_session)
+
+    assert await repository.has_opinion(ids["organization"], period_id) is True

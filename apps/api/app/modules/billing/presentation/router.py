@@ -16,11 +16,16 @@ from app.modules.billing.application.manage_periods import (
     OpenBillingPeriod,
 )
 from app.modules.billing.application.render_invoice import RenderInvoiceDocument
+from app.modules.billing.application.write_brief import WriteClosingBrief
 from app.modules.billing.domain.errors import (
+    AssistantFailed,
+    AssistantNotConfigured,
     FindingAlreadyDecided,
     FindingNotFound,
     InvalidPeriodValue,
     InvoiceNotFound,
+    OpinionRequired,
+    OpinionStale,
     PeriodCloseBlocked,
     PeriodCloseConflict,
     PeriodNotFound,
@@ -40,6 +45,7 @@ from app.modules.billing.presentation.dependencies import (
     get_open_billing_period,
     get_period_readiness,
     get_render_invoice_document,
+    get_write_closing_brief,
 )
 from app.modules.billing.presentation.schemas import (
     BillingPeriodListResponse,
@@ -47,6 +53,7 @@ from app.modules.billing.presentation.schemas import (
     BlockerResponse,
     CloseConflictResponse,
     ClosePeriodResponse,
+    ClosingBriefResponse,
     ClosingOpinionResponse,
     DecideFindingRequest,
     FindingListResponse,
@@ -55,6 +62,7 @@ from app.modules.billing.presentation.schemas import (
     InvoiceListResponse,
     InvoiceResponse,
     OpenBillingPeriodRequest,
+    PeriodBriefResponse,
     PeriodOpinionResponse,
     PeriodReadinessResponse,
     PersistedFindingResponse,
@@ -212,6 +220,79 @@ async def generate_closing_opinion(
     return PeriodOpinionResponse(
         period=BillingPeriodResponse.from_view(period),
         opinion=ClosingOpinionResponse.from_domain(opinion, run_id),
+    )
+
+
+def _brief_error(status_code: int, code: str, message: str) -> JSONResponse:
+    body = ErrorResponse(error=ErrorBody(code=code, message=message, details=[]))
+    return JSONResponse(
+        status_code=status_code, content=body.model_dump(by_alias=True)
+    )
+
+
+@router.post(
+    "/billing-periods/{period_id}/closing-brief",
+    response_model=PeriodBriefResponse,
+    response_model_by_alias=True,
+    responses={
+        **AUTH_ERROR_RESPONSES,
+        **NOT_FOUND_RESPONSES,
+        409: {
+            "model": HttpErrorResponse,
+            "description": "No opinion for the period, or it is out of date.",
+        },
+        502: {
+            "model": HttpErrorResponse,
+            "description": "The model produced no brief that may be shown.",
+        },
+        503: {
+            "model": HttpErrorResponse,
+            "description": "No language model is configured in this deployment.",
+        },
+    },
+)
+async def write_closing_brief(
+    period_id: UUID,
+    scope: Annotated[OrganizationScope, Depends(manager_scope)],
+    use_case: Annotated[WriteClosingBrief, Depends(get_write_closing_brief)],
+) -> PeriodBriefResponse | JSONResponse:
+    """Explain the period's opinion in plain language, written by a model.
+
+    The brief never decides anything. It is written from the stored findings,
+    checked against them before it is returned, and recorded as a run. When it
+    cannot be produced the response says why and the opinion is unaffected.
+    """
+    try:
+        period, written = await use_case.execute(scope, period_id)
+    except PeriodNotFound:
+        return not_found("PERIOD_NOT_FOUND", "Period not found.")
+    except AssistantNotConfigured:
+        return _brief_error(
+            503,
+            "ASSISTANT_NOT_CONFIGURED",
+            "The closing brief is not enabled in this environment.",
+        )
+    except OpinionRequired:
+        return _brief_error(
+            409,
+            "OPINION_REQUIRED",
+            "Generate the closing opinion before asking for a brief.",
+        )
+    except OpinionStale:
+        return _brief_error(
+            409,
+            "OPINION_STALE",
+            "The period changed since the opinion was generated. Generate it again.",
+        )
+    except AssistantFailed:
+        return _brief_error(
+            502,
+            "ASSISTANT_FAILED",
+            "No brief could be produced. The opinion and its findings are unaffected.",
+        )
+    return PeriodBriefResponse(
+        period=BillingPeriodResponse.from_view(period),
+        brief=ClosingBriefResponse.from_written(written),
     )
 
 

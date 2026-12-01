@@ -439,6 +439,56 @@ class SqlAlchemyBillingRepository:
         await self.session.commit()
         return run.id
 
+    async def has_opinion(
+        self,
+        organization_id: UUID,
+        period_id: UUID,
+    ) -> bool:
+        return (
+            await self._latest_opinion_run_id(organization_id, period_id)
+        ) is not None
+
+    async def record_brief(
+        self,
+        organization_id: UUID,
+        period: BillingPeriodView,
+        *,
+        algorithm_version: str,
+        parameters: dict[str, Any],
+        dataset_checksum: str,
+        sample_size: int,
+        conclusion: str,
+        severity: str,
+        confidence: str,
+        headline: str,
+    ) -> UUID:
+        """Record a brief as its own kind of run, beside the opinion it explains.
+
+        A brief is model output, so it is kept the way every analytical result
+        here is kept: with its version, its parameters (the model, the prompt's
+        hash and the brief itself) and the checksum of the data it read. It
+        never counts as an opinion: readiness and the close look only at runs of
+        kind `closing_opinion`.
+        """
+        run = InsightRunModel(
+            id=uuid4(),
+            organization_id=organization_id,
+            billing_period_id=period.id,
+            kind="closing_brief",
+            algorithm_version=algorithm_version,
+            parameters=parameters,
+            dataset_checksum=dataset_checksum,
+            sample_size=sample_size,
+            conclusion=conclusion,
+            severity=severity,
+            confidence=confidence,
+            recommendation=headline,
+            generated_at=datetime.now(UTC),
+        )
+        self.session.add(run)
+        await self.session.commit()
+        return run.id
+
     async def _latest_opinion_run_id(
         self,
         organization_id: UUID,

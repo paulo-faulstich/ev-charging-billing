@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     fixture_auth_token: str | None = None
     demo_manager_email: str | None = None
     resident_context_ttl_seconds: int = 900
+    # Optional. Without a key the closing brief is off and the opinion stands alone.
+    anthropic_api_key: str | None = None
+    closing_brief_model: str = "claude-sonnet-5-5"
 
     @model_validator(mode="after")
     def validate_environment_safety(self) -> "Settings":

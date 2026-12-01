@@ -295,6 +295,29 @@ export async function generateClosingOpinion(
   );
 }
 
+export type BriefIssueResponse = components["schemas"]["BriefIssueResponse"];
+export type ClosingBriefResponse =
+  components["schemas"]["ClosingBriefResponse"];
+export type PeriodBriefResponse = components["schemas"]["PeriodBriefResponse"];
+
+/** Ask for the model-written explanation of the period's opinion.
+ *
+ * It can decline: 503 when no model is configured, 409 when there is no
+ * current opinion to explain, 502 when no brief passed the server's checks.
+ */
+export async function writeClosingBrief(
+  periodId: string,
+  token: string,
+  options: RequestOptions = {},
+): Promise<PeriodBriefResponse> {
+  return scopedRequest<PeriodBriefResponse>(
+    `/v1/billing-periods/${encodeURIComponent(periodId)}/closing-brief`,
+    token,
+    options,
+    { method: "POST" },
+  );
+}
+
 export async function closeBillingPeriod(
   periodId: string,
   token: string,

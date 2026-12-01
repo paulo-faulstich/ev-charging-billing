@@ -15,6 +15,7 @@ import {
   listInvoices,
   listSessions,
   previewImport,
+  writeClosingBrief,
 } from "./index";
 
 const previewPayload = {
@@ -401,6 +402,50 @@ describe("billing client", () => {
     );
     expect(request.method).toBe("POST");
     expect(request.body).toBeUndefined();
+  });
+
+  it("asks for the closing brief of one period", async () => {
+    const payload = { period: { id: "p" }, brief: { headline: "Nothing to fix." } };
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await writeClosingBrief(
+      "c0000000-0000-0000-0000-000000000001",
+      "signed-token",
+      { baseUrl: "http://api.test" },
+    );
+
+    const [url, request] = fetchMock.mock.calls[0];
+    expect(url).toBe(
+      "http://api.test/v1/billing-periods/c0000000-0000-0000-0000-000000000001/closing-brief",
+    );
+    expect(request.method).toBe("POST");
+    expect(result.brief.headline).toBe("Nothing to fix.");
+  });
+
+  it("surfaces the status when the brief is declined", async () => {
+    const declined = { error: { code: "ASSISTANT_NOT_CONFIGURED", message: "Off.", details: [] } };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify(declined), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+
+    const error = await writeClosingBrief("period-1", "signed-token", {
+      baseUrl: "http://api.test",
+    }).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).status).toBe(503);
   });
 
   it("surfaces the 409 body when a close is refused", async () => {
