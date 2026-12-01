@@ -365,6 +365,7 @@ export function PeriodClose({
             ? "Opening…"
             : `Open the closing for ${monthLabel(periodValue)}`}
         </button>
+        <ConsumptionByUnit consumption={consumption} />
       </section>
     );
   }
@@ -568,39 +569,7 @@ export function PeriodClose({
           closed={closed}
           mismatch={findings.some((item) => item.code === "AGGREGATE_MISMATCH")}
         />
-        {consumption.length > 0 && !closed ? (
-          <details className="closing-details">
-            <summary>Consumption by unit</summary>
-            <div className="responsible-table-frame">
-              <table aria-label="Consumption by responsible unit">
-                <thead>
-                  <tr>
-                    <th>Unit</th>
-                    <th>Status</th>
-                    <th>Sessions</th>
-                    <th>Energy</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {consumption.map((responsible) => (
-                    <tr key={responsible.key}>
-                      <td>{responsible.label}</td>
-                      <td>
-                        <span
-                          className={responsible.assigned ? "assigned" : "pending"}
-                        >
-                          {responsible.assigned ? "Identified" : "Needs a unit"}
-                        </span>
-                      </td>
-                      <td>{responsible.sessionCount}</td>
-                      <td>{formatEnergy(responsible.energyKwh)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
-        ) : null}
+        {closed ? null : <ConsumptionByUnit consumption={consumption} />}
 
         {invoices.length > 0 ? (
           <div className="issued-invoices">
@@ -962,6 +931,52 @@ function Evidence({
         </div>
       ))}
     </dl>
+  );
+}
+
+/**
+ * Who used the charger in the month, before any price is applied. It is shown
+ * from the first visit, before the month is opened, because it is what the
+ * manager is about to open a closing for.
+ */
+function ConsumptionByUnit({
+  consumption,
+}: {
+  consumption: ResponsibleConsumption[];
+}) {
+  if (consumption.length === 0) return null;
+  return (
+    <details className="closing-details">
+      <summary>Consumption by unit</summary>
+      <div className="responsible-table-frame">
+        <table aria-label="Consumption by responsible unit">
+          <thead>
+            <tr>
+              <th>Unit</th>
+              <th>Status</th>
+              <th>Sessions</th>
+              <th>Energy</th>
+            </tr>
+          </thead>
+          <tbody>
+            {consumption.map((responsible) => (
+              <tr key={responsible.key}>
+                <td>{responsible.label}</td>
+                <td>
+                  <span
+                    className={responsible.assigned ? "assigned" : "pending"}
+                  >
+                    {responsible.assigned ? "Identified" : "Needs a unit"}
+                  </span>
+                </td>
+                <td>{responsible.sessionCount}</td>
+                <td>{formatEnergy(responsible.energyKwh)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }
 

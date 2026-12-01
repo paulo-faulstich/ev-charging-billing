@@ -198,6 +198,9 @@ test("groups assigned costs by condominium unit, never charger identity", async 
   ]);
   await page.goto("/closing");
 
+  // The table sits behind a disclosure: the closing page leads with what is in
+  // the way, and the breakdown by unit is one click further.
+  await page.getByText("Consumption by unit").click();
   const costs = page.getByRole("table", { name: "Consumption by responsible unit" });
   await expect(costs).toContainText("Unit A-101");
   await expect(costs).not.toContainText("STN00DEMO0000001");

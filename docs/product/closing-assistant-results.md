@@ -140,6 +140,33 @@ With one sample per period these differences are within noise. Sonnet scored 10,
 across three prompt versions that changed nothing relevant to the period it missed. The test
 set uses three samples per period for that reason.
 
+## What the first realistic month showed
+
+After the measurement, the product ran on the demonstration month: 58 sessions and 11
+findings, against at most 37 sessions and 2 findings in any evaluated period. This is one
+month and a handful of briefs from Sonnet 5.5, so it is an observation, not a measurement.
+It found three things the evaluation could not have found.
+
+- **The answer did not fit.** The request allowed 4,000 output tokens. The brief for this
+  month was cut off before the JSON closed, twice, and the manager got no brief. The limit is
+  now 16,000 and a cut-off answer is logged as one. No evaluated period was large enough to
+  reach the old limit.
+- **A day that is not in the month.** The first brief that passed the gate said a session
+  happened "on 1 June" in the closing for May. The model was given instants in UTC, and a
+  session late on May 31 at the building is June 1 in UTC. The gate checks numbers, not
+  dates, so it passed. The product now gives the model every instant on the building's
+  clock. The evaluated periods are still in UTC: on this point the product's input is no
+  longer the input that was measured.
+- **The model and the page count differently.** The brief wrote one issue per night with two
+  cars on the charger, six of them, and its headline counted eight problems. The page groups
+  those nights into one problem and counts three. The page keeps its own sentence and its own
+  count; the model's text is shown only inside a row it maps to one-to-one.
+
+The brief also said something the rules do not say: that three of the four sessions with no
+unit are also in the overlapping nights, so which record is real should be settled before
+assigning them. That is the kind of sentence the brief exists for, and the gate does not
+check it: it verifies numbers and coverage, not a relation the model draws between findings.
+
 ## What these numbers do not show
 
 - **One author.** The same person wrote the prompt, the periods, the graders and the judge's

@@ -86,7 +86,7 @@ scenario:
 Importing the full history afterwards added 132 valid sessions, recognized the 21 already
 imported and rejected four invalid ones. The full file has 157 records and 1,590.40 kWh.
 
-Automated checks: 706 Python tests on the backend (697 unit, 9 integration) and 44 browser
+Automated checks: 752 Python tests on the backend (743 unit, 9 integration) and 44 browser
 tests on the interface, plus lint and type checks.
 
 ## What the analysis is, and is not
