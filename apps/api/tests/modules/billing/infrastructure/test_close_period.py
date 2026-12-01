@@ -849,7 +849,7 @@ async def test_a_recorded_brief_is_kept_as_a_run_and_never_counts_as_an_opinion(
     run_id = await repository.record_brief(
         ids["organization"],
         period,
-        algorithm_version="closing-brief/v3",
+        algorithm_version="closing-brief/v4",
         parameters={"model": "a-model", "brief": {"headline": "Nothing to fix."}},
         dataset_checksum="0" * 64,
         sample_size=0,

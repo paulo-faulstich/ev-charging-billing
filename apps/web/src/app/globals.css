@@ -4588,3 +4588,81 @@ textarea {
     gap: 0.8rem;
   }
 }
+
+/* The wait for the analysis and the explanations: the month replayed day by
+   day. Bars are the energy of each day; the cursor walks them. */
+.closing-loader {
+  margin-top: 0.9rem;
+}
+
+.closing-loader-bars {
+  height: 4.5rem;
+  max-width: 34rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.closing-loader-bar {
+  flex: 1 1 0;
+  min-width: 3px;
+  border-radius: 3px 3px 0 0;
+  background: rgb(30 42 68 / 0.12);
+  transform-origin: bottom;
+  transition:
+    background-color 900ms ease-out,
+    transform 900ms ease-out;
+}
+
+.closing-loader-bar.flagged {
+  background: rgb(214 148 30 / 0.32);
+}
+
+.closing-loader-bar.trail {
+  background: rgb(63 95 158 / 0.38);
+}
+
+.closing-loader-bar.flagged.trail {
+  background: rgb(214 148 30 / 0.6);
+}
+
+.closing-loader-bar.on {
+  background: var(--accent, #3f5f9e);
+  transform: scaleY(1.08);
+  transition-duration: 80ms;
+}
+
+.closing-loader-bar.flagged.on {
+  background: var(--warn);
+}
+
+.closing-loader-day {
+  min-height: 1.4rem;
+  margin: 0.5rem 0 0;
+  color: var(--ink-2);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.closing-loader-day strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.closing-loader-day em {
+  color: var(--warn);
+  font-style: normal;
+}
+
+.closing-loader-clock {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .closing-loader-bar {
+    transition: none;
+  }
+}

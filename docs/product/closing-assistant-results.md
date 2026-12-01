@@ -3,6 +3,10 @@
 Evaluated version: commit `e739d38`, prompt `v3`, opinion engine `closing-opinion/1.0.0`.
 Run on 30 November 2026. Specification: [closing-assistant.md](closing-assistant.md).
 
+The product now ships prompt `v4`, which is `v3` plus one section on how the brief is shown.
+Every number below was measured on `v3`. `v4` has not been run on the held-out set; see
+[what the first realistic month showed](#what-the-first-realistic-month-showed).
+
 ## Held-out test set
 
 26 periods the prompt was not developed against. Each model wrote three briefs per period, so
@@ -161,6 +165,14 @@ It found three things the evaluation could not have found.
   cars on the charger, six of them, and its headline counted eight problems. The page groups
   those nights into one problem and counts three. The page keeps its own sentence and its own
   count; the model's text is shown only inside a row it maps to one-to-one.
+
+- **Wording that assumed an order.** A brief said "the problems above" about issues the page
+  shows below it, and wrote "14 May" and "20:00" where the page writes "May 14" and
+  "8:00 PM". The model could not know how the page lays its text out. Prompt `v4` tells it:
+  each explanation stands alone, no reference by position, dates and times in the product's
+  format. This changes the prompt after the measurement. The change comes from this month,
+  not from the test results, and `v3` is kept unchanged next to it; but the numbers above are
+  `v3`'s, and `v4` is unmeasured on the held-out set until it is run there once.
 
 The brief also said something the rules do not say: that three of the four sessions with no
 unit are also in the overlapping nights, so which record is real should be settled before

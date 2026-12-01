@@ -154,7 +154,7 @@ async def test_a_brief_that_agrees_with_the_engine_is_returned_and_recorded() ->
         )
     ]
     (run,) = repository.recorded
-    assert run["algorithm_version"] == "closing-brief/v3"
+    assert run["algorithm_version"] == "closing-brief/v4"
     assert run["conclusion"] == "cannot_close"
     assert run["dataset_checksum"] == case.opinion().dataset_checksum
     assert run["parameters"]["model"] == "a-model"

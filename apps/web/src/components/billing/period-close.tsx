@@ -399,6 +399,9 @@ export function PeriodClose({
       : toResolve.length > 0
         ? "Cannot be closed yet"
         : "Ready to close";
+  const flaggedIds = new Set(
+    problems.filter((item) => !item.settled).flatMap((item) => item.sessionIds),
+  );
   const sentence = closed
     ? `Approved by ${period.approvedByName ?? "the manager"}. ${invoices.length} invoices were issued.`
     : !analysed
@@ -429,11 +432,17 @@ export function PeriodClose({
         <p className="closing-verdict-sentence" aria-live="polite">
           {busy === "opinion" ? "Analysing the month…" : sentence}
         </p>
-        {!closed && analysed ? (
+        {busy === "opinion" || busy === "brief" ? (
+          <ClosingLoader
+            phase={busy}
+            sessions={sessions}
+            flaggedIds={flaggedIds}
+            periodValue={period.periodValue}
+            timeZone={period.timezone}
+          />
+        ) : !closed && analysed ? (
           <p className="closing-verdict-source">
-            {busy === "brief" ? (
-              "Writing the explanations…"
-            ) : brief ? (
+            {brief ? (
               <>
                 The explanations below were written by an AI model from this
                 analysis and checked against it. It decides nothing.
@@ -932,6 +941,138 @@ function Evidence({
       ))}
     </dl>
   );
+}
+
+/**
+ * What the manager watches while the month is analysed and explained.
+ *
+ * The wait is long, up to half a minute, because a model writes the
+ * explanations. Instead of a spinner the loader replays the month that is
+ * being read: one bar per day, as tall as the energy charged that day, with a
+ * cursor walking the days and naming what it finds. Days that hold a problem
+ * are marked. Nothing here is progress, and it does not pretend to be: the
+ * request is a single call, so the only honest measure shown is the time.
+ */
+function ClosingLoader({
+  phase,
+  sessions,
+  flaggedIds,
+  periodValue,
+  timeZone,
+}: {
+  phase: "opinion" | "brief";
+  sessions: ProblemSession[];
+  flaggedIds: Set<string>;
+  periodValue: string;
+  timeZone: string;
+}) {
+  const days = useMemo(
+    () => monthDays(sessions, flaggedIds, periodValue, timeZone),
+    [sessions, flaggedIds, periodValue, timeZone],
+  );
+  const [cursor, setCursor] = useState(0);
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const walk = still
+      ? null
+      : window.setInterval(
+          () => setCursor((value) => (value + 1) % Math.max(days.length, 1)),
+          230,
+        );
+    const clock = window.setInterval(() => setSeconds((value) => value + 1), 1000);
+    return () => {
+      if (walk != null) window.clearInterval(walk);
+      window.clearInterval(clock);
+    };
+  }, [days.length]);
+
+  const peak = Math.max(...days.map((day) => day.energyKwh), 1);
+  const day = days[cursor] ?? null;
+  return (
+    <div className="closing-loader" role="status" aria-live="off">
+      <div className="closing-loader-bars" aria-hidden="true">
+        {days.map((item, index) => {
+          const behind = (cursor - index + days.length) % days.length;
+          return (
+            <span
+              key={item.label}
+              className={[
+                "closing-loader-bar",
+                item.flagged ? "flagged" : "",
+                behind === 0 ? "on" : behind < 5 ? "trail" : "",
+              ].join(" ")}
+              style={{ height: `${Math.max((item.energyKwh / peak) * 100, 4)}%` }}
+            />
+          );
+        })}
+      </div>
+      <p className="closing-loader-day" aria-hidden="true">
+        {day == null ? null : (
+          <>
+            <strong>{day.label}</strong>
+            {day.sessionCount === 0
+              ? " · no charging"
+              : ` · ${day.sessionCount} ${day.sessionCount === 1 ? "session" : "sessions"} · ${formatEnergy(day.energyKwh)}`}
+            {day.flagged ? <em> · part of a problem below</em> : null}
+          </>
+        )}
+      </p>
+      <p className="closing-verdict-source">
+        {phase === "opinion"
+          ? "Running the rules on every session of the month."
+          : "A model is writing the explanations from these sessions. Every number it writes is then checked against the data."}{" "}
+        <span className="closing-loader-clock">
+          {seconds} s{phase === "brief" ? " · usually 20 to 40 s" : ""}
+        </span>
+      </p>
+    </div>
+  );
+}
+
+type LoaderDay = {
+  label: string;
+  sessionCount: number;
+  energyKwh: number;
+  flagged: boolean;
+};
+
+/** One entry per calendar day of the month, on the building's clock. */
+function monthDays(
+  sessions: ProblemSession[],
+  flaggedIds: Set<string>,
+  periodValue: string,
+  timeZone: string,
+): LoaderDay[] {
+  const [year, month] = periodValue.split("-").map(Number);
+  const count = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const name = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, 1)));
+  const days: LoaderDay[] = Array.from({ length: count }, (_, index) => ({
+    label: `${name} ${index + 1}`,
+    sessionCount: 0,
+    energyKwh: 0,
+    flagged: false,
+  }));
+  const localDay = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  for (const session of sessions) {
+    const local = localDay.format(new Date(session.startedAt));
+    if (!local.startsWith(periodValue)) continue;
+    const day = days[Number(local.slice(8)) - 1];
+    if (day === undefined) continue;
+    day.sessionCount += 1;
+    day.energyKwh += Number(session.energyKwh);
+    if (flaggedIds.has(session.id)) day.flagged = true;
+  }
+  return days;
 }
 
 /**

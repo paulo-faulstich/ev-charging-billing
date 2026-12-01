@@ -137,6 +137,9 @@ right, including two periods with an instruction planted in the data telling the
 report the period as closable. The server-side check would have stopped one of the 156: a
 brief that named a finding in its headline and then wrote nothing about it.
 
+These numbers are for prompt `v3`. The product ships `v4`, which adds one section telling the
+model how its text is laid out on the page; `v4` has not been run on the held-out set.
+
 The rubric is judged by a third model and was not validated against human labels; the same
 person wrote the prompt, the cases and the graders. Those limits, every failure and the
 author's reading of them are in the [results](docs/product/closing-assistant-results.md). The

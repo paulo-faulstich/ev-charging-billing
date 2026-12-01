@@ -42,7 +42,7 @@ from .opinion import (
     Severity,
 )
 
-PROMPT_VERSION = "v3"
+PROMPT_VERSION = "v4"
 ALGORITHM_VERSION = f"closing-brief/{PROMPT_VERSION}"
 
 ASSIGN_UNIT = "assign_unit"
