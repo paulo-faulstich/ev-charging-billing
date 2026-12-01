@@ -9,6 +9,7 @@ from sqlalchemy.exc import NoResultFound
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.infrastructure.models import AuditEventModel
+from app.modules.billing.domain.brief import StoredBrief
 from app.modules.billing.domain.calculation import (
     BillableSession,
     InvoiceDraft,
@@ -447,6 +448,30 @@ class SqlAlchemyBillingRepository:
         return (
             await self._latest_opinion_run_id(organization_id, period_id)
         ) is not None
+
+    async def latest_brief(
+        self,
+        organization_id: UUID,
+        period_id: UUID,
+    ) -> StoredBrief | None:
+        run = await self.session.scalar(
+            select(InsightRunModel)
+            .where(
+                InsightRunModel.organization_id == organization_id,
+                InsightRunModel.billing_period_id == period_id,
+                InsightRunModel.kind == "closing_brief",
+            )
+            .order_by(InsightRunModel.generated_at.desc())
+            .limit(1)
+        )
+        if run is None:
+            return None
+        return StoredBrief(
+            run_id=run.id,
+            payload=run.parameters.get("brief"),
+            model=str(run.parameters.get("model", "")),
+            dataset_checksum=run.dataset_checksum,
+        )
 
     async def record_brief(
         self,

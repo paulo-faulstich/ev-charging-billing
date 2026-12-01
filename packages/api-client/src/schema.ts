@@ -285,7 +285,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Read Closing Brief
+         * @description The brief already written for the period, while it still holds.
+         *
+         *     Makes no model call. Answers 404 when no brief was written, or when the
+         *     period changed since: the stored brief is checked against the current
+         *     findings exactly as a new one would be.
+         */
+        get: operations["read_closing_brief_v1_billing_periods__period_id__closing_brief_get"];
         put?: never;
         /**
          * Write Closing Brief
@@ -2179,6 +2187,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PeriodOpinionResponse"];
+                };
+            };
+            /** @description Invalid or missing bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
+                };
+            };
+            /** @description Organization membership and manager role required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
+                };
+            };
+            /** @description Period not found in this organization. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_closing_brief_v1_billing_periods__period_id__closing_brief_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Resident-Context"?: string | null;
+            };
+            path: {
+                period_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodBriefResponse"];
                 };
             };
             /** @description Invalid or missing bearer token. */

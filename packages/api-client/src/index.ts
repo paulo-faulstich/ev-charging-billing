@@ -305,6 +305,29 @@ export type PeriodBriefResponse = components["schemas"]["PeriodBriefResponse"];
  * It can decline: 503 when no model is configured, 409 when there is no
  * current opinion to explain, 502 when no brief passed the server's checks.
  */
+/** The brief already written for the period, or `null` when there is none.
+ *
+ * Makes no model call. The server answers 404 when no brief was written or
+ * when the period changed since, and that is an ordinary outcome here.
+ */
+export async function readClosingBrief(
+  periodId: string,
+  token: string,
+  options: RequestOptions = {},
+): Promise<ClosingBriefResponse | null> {
+  try {
+    const result = await scopedRequest<PeriodBriefResponse>(
+      `/v1/billing-periods/${encodeURIComponent(periodId)}/closing-brief`,
+      token,
+      options,
+    );
+    return result.brief;
+  } catch (error: unknown) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
 export async function writeClosingBrief(
   periodId: string,
   token: string,

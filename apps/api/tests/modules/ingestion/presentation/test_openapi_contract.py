@@ -54,3 +54,12 @@ def test_the_closing_brief_declares_every_way_it_can_decline() -> None:
     ]
 
     assert {"200", "401", "403", "404", "409", "502", "503"} <= set(responses)
+
+
+def test_reading_a_stored_brief_is_a_separate_operation_that_can_find_none() -> None:
+    responses = _operation("/v1/billing-periods/{period_id}/closing-brief", "get")[
+        "responses"
+    ]
+
+    assert {"200", "404"} <= set(responses)
+    assert "502" not in responses

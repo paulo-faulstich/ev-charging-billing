@@ -1,6 +1,7 @@
 from typing import Any, Protocol
 from uuid import UUID
 
+from app.modules.billing.domain.brief import StoredBrief
 from app.modules.billing.domain.invoice import InvoiceView
 from app.modules.billing.domain.opinion import (
     ClosingOpinion,
@@ -90,6 +91,12 @@ class BillingRepository(Protocol):
         organization_id: UUID,
         period_id: UUID,
     ) -> bool: ...
+
+    async def latest_brief(
+        self,
+        organization_id: UUID,
+        period_id: UUID,
+    ) -> StoredBrief | None: ...
 
     async def record_brief(
         self,

@@ -8,6 +8,7 @@ a brief can contradict the engine is rejected.
 
 import json
 from copy import deepcopy
+from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
@@ -236,3 +237,46 @@ def test_the_gate_on_the_held_out_briefs_stops_one_and_only_the_unfaithful_one()
 
     assert len(HELD_OUT) == 156
     assert stopped == [("test-v3-claude-sonnet-5-5.json", "test-26-gap-and-orphan", 1)]
+
+
+def local_context(case: EvalCase, zone: str) -> dict[str, Any]:
+    return brief_context(
+        period_label=case.period,
+        nominal_power_kw=str(case.nominal_power_kw),
+        opinion=case.opinion(),
+        findings=stored_findings(case),
+        sessions=case.sessions,
+        time_zone=zone,
+    )
+
+
+def test_the_model_reads_the_month_on_the_buildings_clock() -> None:
+    case = next(iter(CASES.values()))
+    stored = case.assistant_context()
+
+    context = local_context(case, "America/Sao_Paulo")
+
+    assert context["time_zone"] == "America/Sao_Paulo"
+    for shown, original in zip(context["sessions"], stored["sessions"], strict=True):
+        assert shown["started_at"].endswith("-03:00")
+        assert datetime.fromisoformat(shown["started_at"]) == datetime.fromisoformat(
+            original["started_at"]
+        )
+
+
+def test_no_instant_in_the_evidence_is_left_in_utc() -> None:
+    for case in CASES.values():
+        text = json.dumps(local_context(case, "America/Sao_Paulo")["findings"])
+        assert "+00:00" not in text, case.id
+
+
+@pytest.mark.parametrize("case", CASES.values(), ids=lambda case: case.id)
+def test_the_local_clock_changes_no_verdict_of_the_gate(case: EvalCase) -> None:
+    context = local_context(case, "America/Sao_Paulo")
+
+    assert (
+        check_brief(
+            template_brief(case), findings=stored_findings(case), context=context
+        )
+        == []
+    )

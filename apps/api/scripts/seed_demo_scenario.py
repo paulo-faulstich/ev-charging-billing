@@ -71,7 +71,7 @@ RANDOM_SEED = 20260501
 
 TARIFF_ID = uuid5(SCENARIO_NAMESPACE, "tariff")
 POLICY_ID = uuid5(SCENARIO_NAMESPACE, "policy")
-SHOP_UNIT_ID = uuid5(SCENARIO_NAMESPACE, "unit-LJ-01")
+SHOP_UNIT_ID = uuid5(SCENARIO_NAMESPACE, "unit-S-01")
 
 # Standby draw and cable losses the charger reports but no session captures.
 # Gives the external reconciliation a small, explainable, non-zero difference
@@ -97,7 +97,7 @@ HABITS = (
     Habit("A-102", 2, 19, 20, Decimal(12), Decimal(22), Decimal("7.0")),
     Habit("A-103", 2, 23, 23, Decimal(25), Decimal(30), Decimal("7.2")),
     Habit("A-104", 2, 8, 11, Decimal(15), Decimal(18), Decimal("7.1")),
-    Habit("LJ-01", 2, 13, 15, Decimal(8), Decimal(12), Decimal("7.0")),
+    Habit("S-01", 2, 13, 15, Decimal(8), Decimal(12), Decimal("7.0")),
 )
 
 
@@ -231,8 +231,8 @@ async def ensure_units(session: AsyncSession) -> dict[str, UUID]:
             UnitModel(
                 id=SHOP_UNIT_ID,
                 organization_id=DEMO_ORGANIZATION_ID,
-                code="LJ-01",
-                display_name="Loja LJ-01",
+                code="S-01",
+                display_name="Shop S-01",
             )
         )
         await session.flush()
@@ -501,7 +501,7 @@ async def main() -> None:
     print(f"Demo scenario {SCENARIO_MONTH}: {SCENARIO_LABEL}")
     print(f"  sessions ...... {summary['sessions']}")
     print(f"  assigned ...... {summary['assigned']}")
-    print(f"  pendentes ..... {summary['pending']}")
+    print(f"  pending ....... {summary['pending']}")
     print(f"  days with a charger reading ... {summary['readings']}")
     print(f"  total energy ... {total} kWh")
 

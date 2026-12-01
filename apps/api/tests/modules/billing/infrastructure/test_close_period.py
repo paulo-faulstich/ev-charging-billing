@@ -866,6 +866,12 @@ async def test_a_recorded_brief_is_kept_as_a_run_and_never_counts_as_an_opinion(
     assert await repository.has_opinion(ids["organization"], period.id) is False
     assert await repository.list_findings(ids["organization"], period.id) == ()
 
+    stored = await repository.latest_brief(ids["organization"], period.id)
+    assert stored is not None
+    assert (stored.run_id, stored.model) == (run_id, "a-model")
+    assert stored.payload == {"headline": "Nothing to fix."}
+    assert stored.dataset_checksum == "0" * 64
+
 
 async def test_a_period_with_an_opinion_run_has_an_opinion(
     async_session: AsyncSession,

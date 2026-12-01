@@ -19,7 +19,10 @@ on a live request without knowing the case in advance.
 
 import re
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
+from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from .brief_numbers import ungrounded_numbers
 from .opinion import (
@@ -133,9 +136,18 @@ def brief_context(
     opinion: ClosingOpinion,
     findings: tuple[PersistedFinding, ...],
     sessions: tuple[OpinionSession, ...],
+    time_zone: str | None = None,
 ) -> dict[str, Any]:
-    """Everything the model is given, and nothing else."""
-    return {
+    """Everything the model is given, and nothing else.
+
+    With `time_zone`, every instant is written on the building's clock. The
+    manager reads the month in local time, and a session late on the 31st is
+    already the 1st in UTC: a brief written from UTC names days the page does
+    not show. Without it the instants stay as stored, which is the form the
+    evaluation cases use.
+    """
+    zone = ZoneInfo(time_zone) if time_zone else None
+    context = {
         "period": period_label,
         "charger_rated_power_kw": nominal_power_kw,
         "opinion": {
@@ -152,7 +164,7 @@ def brief_context(
                 "severity": item.severity,
                 "confidence": item.confidence,
                 "explanation": item.explanation,
-                "evidence": item.evidence,
+                "evidence": _on_local_clock(item.evidence, zone),
                 "session_id": (
                     str(item.charging_session_id) if item.charging_session_id else None
                 ),
@@ -171,14 +183,47 @@ def brief_context(
             {
                 "session_id": str(item.id),
                 "unit": item.unit_label,
-                "started_at": item.started_at.isoformat(),
-                "ended_at": item.ended_at.isoformat(),
+                "started_at": _instant(item.started_at, zone),
+                "ended_at": _instant(item.ended_at, zone),
                 "energy_kwh": str(item.energy_kwh),
             }
             for item in sessions
             if item.status != "discarded"
         ],
     }
+    if time_zone:
+        context["time_zone"] = time_zone
+    return context
+
+
+_INSTANT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?([+-]\d{2}:\d{2}|Z)")
+
+
+def _instant(value: datetime, zone: ZoneInfo | None) -> str:
+    return (value.astimezone(zone) if zone else value).isoformat()
+
+
+def _on_local_clock(value: Any, zone: ZoneInfo | None) -> Any:
+    """Evidence as stored, with every instant in it moved to the local clock."""
+    if zone is None:
+        return value
+    if isinstance(value, dict):
+        return {key: _on_local_clock(item, zone) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_on_local_clock(item, zone) for item in value]
+    if isinstance(value, str) and _INSTANT.fullmatch(value):
+        return datetime.fromisoformat(value).astimezone(zone).isoformat()
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class StoredBrief:
+    """A brief as it was recorded: what the model wrote and what it read."""
+
+    run_id: UUID
+    payload: Any
+    model: str
+    dataset_checksum: str
 
 
 @dataclass(frozen=True, slots=True)

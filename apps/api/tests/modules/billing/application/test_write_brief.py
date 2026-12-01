@@ -1,15 +1,19 @@
 """Writing a brief: what is asked of the model, and what is done with the answer."""
 
-from dataclasses import dataclass, field
+import logging
+from dataclasses import dataclass, field, replace
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 
+from app.modules.billing.application import write_brief
 from app.modules.billing.application.write_brief import (
     BriefDraft,
+    ReadClosingBrief,
     WriteClosingBrief,
 )
+from app.modules.billing.domain.brief import StoredBrief, brief_context
 from app.modules.billing.domain.errors import (
     AssistantFailed,
     AssistantNotConfigured,
@@ -93,6 +97,19 @@ class FakeRepository:
         self.recorded.append(run)
         return UUID("80000000-0000-0000-0000-000000000001")
 
+    async def latest_brief(
+        self, organization_id: UUID, period_id: UUID
+    ) -> StoredBrief | None:
+        if not self.recorded:
+            return None
+        run = self.recorded[-1]
+        return StoredBrief(
+            run_id=UUID("80000000-0000-0000-0000-000000000001"),
+            payload=run["parameters"]["brief"],
+            model=run["parameters"]["model"],
+            dataset_checksum=run["dataset_checksum"],
+        )
+
 
 @dataclass
 class ScriptedWriter:
@@ -126,7 +143,16 @@ async def test_a_brief_that_agrees_with_the_engine_is_returned_and_recorded() ->
 
     assert written.brief.can_close is False
     assert written.attempts == 1
-    assert writer.contexts == [case.assistant_context()]
+    assert writer.contexts == [
+        brief_context(
+            period_label=case.period,
+            nominal_power_kw=str(case.nominal_power_kw),
+            opinion=case.opinion(),
+            findings=stored_findings(case),
+            sessions=case.sessions,
+            time_zone="America/New_York",
+        )
+    ]
     (run,) = repository.recorded
     assert run["algorithm_version"] == "closing-brief/v3"
     assert run["conclusion"] == "cannot_close"
@@ -150,11 +176,18 @@ async def test_a_brief_that_contradicts_the_engine_is_asked_for_again() -> None:
     assert len(repository.recorded) == 1
 
 
-async def test_a_brief_that_keeps_contradicting_the_engine_is_never_shown() -> None:
+async def test_a_brief_that_keeps_contradicting_the_engine_is_never_shown(
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     wrong = template_brief(CASES["dev-02-unassigned-sessions"]) | {"can_close": True}
     repository, writer, _ = setup(
         "dev-02-unassigned-sessions", draft(wrong), draft(wrong)
     )
+    # Alembic's logging setup, run by other tests in this process, switches off
+    # loggers that already exist. The application never loads it.
+    monkeypatch.setattr(logging.getLogger(write_brief.__name__), "disabled", False)
+    caplog.set_level(logging.WARNING, logger=write_brief.__name__)
 
     with pytest.raises(AssistantFailed) as failure:
         await WriteClosingBrief(repository, writer).execute(scope(), PERIOD_ID)
@@ -162,6 +195,9 @@ async def test_a_brief_that_keeps_contradicting_the_engine_is_never_shown() -> N
     assert "can_close" in failure.value.problems[0]
     assert repository.recorded == []
     assert len(writer.contexts) == 2
+    refusals = [item.getMessage() for item in caplog.records]
+    assert len(refusals) == 2
+    assert "attempt 2 of 2 refused: says can_close=True" in refusals[1]
 
 
 async def test_a_model_that_cannot_be_reached_fails_without_a_brief() -> None:
@@ -210,3 +246,59 @@ async def test_only_a_manager_can_ask_for_a_brief() -> None:
         )
 
     assert writer.contexts == []
+
+
+async def written(case_id: str) -> tuple[Any, ScriptedWriter]:
+    repository, writer, _ = setup(case_id, draft(template_brief(CASES[case_id])))
+    await WriteClosingBrief(repository, writer).execute(scope(), PERIOD_ID)
+    return repository, writer
+
+
+async def test_a_brief_already_written_is_read_back_without_calling_the_model() -> None:
+    repository, writer = await written("dev-08-mixed-severities")
+
+    found = await ReadClosingBrief(repository).execute(scope(), PERIOD_ID)
+
+    assert found is not None
+    assert found[1].brief.can_close is False
+    assert found[1].model == "a-model"
+    assert len(writer.contexts) == 1
+
+
+async def test_a_period_with_no_brief_has_none_to_read() -> None:
+    repository, _, _ = setup("dev-08-mixed-severities")
+
+    assert await ReadClosingBrief(repository).execute(scope(), PERIOD_ID) is None
+
+
+async def test_a_decision_recorded_after_the_brief_retires_it() -> None:
+    repository, _ = await written("dev-03-impossible-power")
+    decided = stored_findings(CASES["dev-10-resolved-critical"])[0]
+    repository.findings = tuple(
+        replace(
+            finding,
+            resolved_at=decided.resolved_at,
+            resolved_by_name="Dana Reyes",
+            resolution_note="Vendor confirmed a clock fault.",
+        )
+        for finding in repository.findings
+    )
+
+    assert await ReadClosingBrief(repository).execute(scope(), PERIOD_ID) is None
+
+
+async def test_new_data_after_the_brief_retires_it() -> None:
+    repository, _ = await written("dev-08-mixed-severities")
+    repository.case = CASES["dev-02-unassigned-sessions"]
+    repository.findings = stored_findings(repository.case)
+
+    assert await ReadClosingBrief(repository).execute(scope(), PERIOD_ID) is None
+
+
+async def test_only_a_manager_can_read_a_brief() -> None:
+    repository, _ = await written("dev-08-mixed-severities")
+
+    with pytest.raises(BillingForbidden):
+        await ReadClosingBrief(repository).execute(
+            scope(OrganizationRole.RESIDENT), PERIOD_ID
+        )

@@ -8,6 +8,7 @@ import {
 } from "@ev-chargeops/api-client";
 
 import { PeriodClose } from "@/components/billing/period-close";
+import type { ProblemSession } from "@/lib/billing/closing-problems";
 import { PageBreadcrumb } from "@/components/shell/page-breadcrumb";
 import {
   buildDashboardSummary,
@@ -15,11 +16,6 @@ import {
 } from "@/components/dashboard/dashboard-summary";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "/api";
-
-const energyFormatter = new Intl.NumberFormat("en-US", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 function currentPeriod(): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -35,6 +31,7 @@ function currentPeriod(): string {
 type Loaded = {
   periodValue: string;
   consumption: ResponsibleConsumption[];
+  sessions: ProblemSession[];
 };
 
 /** The month being closed, and what it is made of.
@@ -65,6 +62,14 @@ export function ClosingWorkspace({ accessToken }: { accessToken: string }) {
       return {
         periodValue: latest ?? summary?.periodKey ?? currentPeriod(),
         consumption: summary?.responsibleConsumption ?? [],
+        // The closing names sessions by unit and time, never by identifier.
+        sessions: (sessions.items as SessionResponse[]).map((item) => ({
+          id: item.id,
+          unitLabel: item.unitName ?? (item.unitCode ? `Unit ${item.unitCode}` : null),
+          startedAt: item.startedAt,
+          endedAt: item.endedAt,
+          energyKwh: item.energyKwh,
+        })),
       };
     }
 
@@ -87,10 +92,7 @@ export function ClosingWorkspace({ accessToken }: { accessToken: string }) {
         <div>
           <PageBreadcrumb section="Billing" current="Closing" />
           <h1>Closing</h1>
-          <p>
-            Check the month&apos;s consumption, read the closing opinion and
-            approve issuing the invoices.
-          </p>
+          <p>See what is in the way, resolve it, and issue the invoices.</p>
         </div>
       </header>
 
@@ -109,51 +111,9 @@ export function ClosingWorkspace({ accessToken }: { accessToken: string }) {
           <PeriodClose
             accessToken={accessToken}
             periodValue={loaded.periodValue}
+            sessions={loaded.sessions}
+            consumption={loaded.consumption}
           />
-
-          {loaded.consumption.length > 0 ? (
-            <section
-              className="responsible-costs"
-              aria-labelledby="responsible-costs-title"
-            >
-              <div className="dashboard-section-heading">
-                <h2 id="responsible-costs-title">Consumption by responsible unit</h2>
-                <span>Measured · the amount due is decided at closing</span>
-              </div>
-              <div className="responsible-table-frame">
-                <table aria-label="Consumption by responsible unit">
-                  <thead>
-                    <tr>
-                      <th>Identifier</th>
-                      <th>Status</th>
-                      <th>Sessions</th>
-                      <th>Energy</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {loaded.consumption.map((responsible) => (
-                      <tr key={responsible.key}>
-                        <td>{responsible.label}</td>
-                        <td>
-                          <span
-                            className={
-                              responsible.assigned ? "assigned" : "pending"
-                            }
-                          >
-                            {responsible.assigned ? "Identified" : "Review"}
-                          </span>
-                        </td>
-                        <td>{responsible.sessionCount}</td>
-                        <td>
-                          {energyFormatter.format(responsible.energyKwh)} kWh
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          ) : null}
         </>
       ) : null}
     </div>

@@ -59,7 +59,7 @@ RESIDENTS = (
     ("A-102", "Bruno Lima", "bruno.lima@example.test"),
     ("A-103", "Carla Mendes", "carla.mendes@example.test"),
     ("A-104", "Diego Ferreira", "diego.ferreira@example.test"),
-    ("LJ-01", "Padaria do Largo", "contato@padariadolargo.example.test"),
+    ("S-01", "Corner Bakery", "contact@cornerbakery.example.test"),
 )
 
 # A card the condominium would issue. Not the charger's serial: that number

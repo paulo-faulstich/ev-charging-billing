@@ -101,4 +101,32 @@ async def test_text_that_is_not_json_becomes_an_error() -> None:
 
     draft = await writer(handler).write(CONTEXT)
 
-    assert draft.error == "the model did not return JSON"
+    assert draft.error == "the model did not return JSON (stop_reason=None)"
+
+
+async def test_an_answer_cut_off_by_the_token_limit_says_so() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "stop_reason": "max_tokens",
+                "content": [{"type": "text", "text": '{"can_close": false, "head'}],
+            },
+        )
+
+    draft = await writer(handler).write(CONTEXT)
+
+    assert draft.payload is None
+    assert draft.error == "the model's answer was cut off at 16000 tokens"
+
+
+async def test_the_request_leaves_room_for_a_month_with_many_findings() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return reply(BRIEF)
+
+    await writer(handler).write(CONTEXT)
+
+    assert json.loads(seen[0].content)["max_tokens"] >= 16000

@@ -647,7 +647,7 @@ function OpinionSummary({
 
   return (
     <div className="opinion-summary">
-      <p className="utility-label">AI closing opinion</p>
+      <p className="utility-label">Closing opinion</p>
       {open.length === 0 ? (
         <p className="attention-clear">
           {findings.length}{" "}

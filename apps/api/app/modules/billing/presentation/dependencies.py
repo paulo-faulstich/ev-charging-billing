@@ -16,7 +16,11 @@ from app.modules.billing.application.manage_periods import (
 )
 from app.modules.billing.application.ports import BillingRepository
 from app.modules.billing.application.render_invoice import RenderInvoiceDocument
-from app.modules.billing.application.write_brief import BriefWriter, WriteClosingBrief
+from app.modules.billing.application.write_brief import (
+    BriefWriter,
+    ReadClosingBrief,
+    WriteClosingBrief,
+)
 from app.modules.billing.infrastructure.anthropic_brief_writer import (
     AnthropicBriefWriter,
 )
@@ -103,6 +107,12 @@ def get_brief_writer(
     return AnthropicBriefWriter(
         settings.anthropic_api_key, settings.closing_brief_model
     )
+
+
+def get_read_closing_brief(
+    repository: Annotated[BillingRepository, Depends(get_billing_repository)],
+) -> ReadClosingBrief:
+    return ReadClosingBrief(repository)
 
 
 def get_write_closing_brief(

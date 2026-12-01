@@ -16,7 +16,10 @@ from app.modules.billing.application.manage_periods import (
     OpenBillingPeriod,
 )
 from app.modules.billing.application.render_invoice import RenderInvoiceDocument
-from app.modules.billing.application.write_brief import WriteClosingBrief
+from app.modules.billing.application.write_brief import (
+    ReadClosingBrief,
+    WriteClosingBrief,
+)
 from app.modules.billing.domain.errors import (
     AssistantFailed,
     AssistantNotConfigured,
@@ -44,6 +47,7 @@ from app.modules.billing.presentation.dependencies import (
     get_list_invoices,
     get_open_billing_period,
     get_period_readiness,
+    get_read_closing_brief,
     get_render_invoice_document,
     get_write_closing_brief,
 )
@@ -227,6 +231,36 @@ def _brief_error(status_code: int, code: str, message: str) -> JSONResponse:
     body = ErrorResponse(error=ErrorBody(code=code, message=message, details=[]))
     return JSONResponse(
         status_code=status_code, content=body.model_dump(by_alias=True)
+    )
+
+
+@router.get(
+    "/billing-periods/{period_id}/closing-brief",
+    response_model=PeriodBriefResponse,
+    response_model_by_alias=True,
+    responses={**AUTH_ERROR_RESPONSES, **NOT_FOUND_RESPONSES},
+)
+async def read_closing_brief(
+    period_id: UUID,
+    scope: Annotated[OrganizationScope, Depends(manager_scope)],
+    use_case: Annotated[ReadClosingBrief, Depends(get_read_closing_brief)],
+) -> PeriodBriefResponse | JSONResponse:
+    """The brief already written for the period, while it still holds.
+
+    Makes no model call. Answers 404 when no brief was written, or when the
+    period changed since: the stored brief is checked against the current
+    findings exactly as a new one would be.
+    """
+    try:
+        found = await use_case.execute(scope, period_id)
+    except PeriodNotFound:
+        return not_found("PERIOD_NOT_FOUND", "Period not found.")
+    if found is None:
+        return not_found("BRIEF_NOT_FOUND", "No current brief for this period.")
+    period, written = found
+    return PeriodBriefResponse(
+        period=BillingPeriodResponse.from_view(period),
+        brief=ClosingBriefResponse.from_written(written),
     )
 
 

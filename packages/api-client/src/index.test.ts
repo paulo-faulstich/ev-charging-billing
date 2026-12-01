@@ -15,6 +15,7 @@ import {
   listInvoices,
   listSessions,
   previewImport,
+  readClosingBrief,
   writeClosingBrief,
 } from "./index";
 
@@ -426,6 +427,37 @@ describe("billing client", () => {
     );
     expect(request.method).toBe("POST");
     expect(result.brief.headline).toBe("Nothing to fix.");
+  });
+
+  it("reads a stored brief without posting, and finds none on a 404", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ period: { id: "p" }, brief: { headline: "Stored." } }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: { code: "BRIEF_NOT_FOUND", message: "None.", details: [] },
+          }),
+          { status: 404, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const stored = await readClosingBrief("period-1", "signed-token", {
+      baseUrl: "http://api.test",
+    });
+    const none = await readClosingBrief("period-1", "signed-token", {
+      baseUrl: "http://api.test",
+    });
+
+    expect(fetchMock.mock.calls[0][1]?.method ?? "GET").toBe("GET");
+    expect(stored?.headline).toBe("Stored.");
+    expect(none).toBeNull();
   });
 
   it("surfaces the status when the brief is declined", async () => {

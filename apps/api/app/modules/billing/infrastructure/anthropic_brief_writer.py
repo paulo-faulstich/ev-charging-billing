@@ -17,8 +17,11 @@ from app.modules.billing.domain.brief import BRIEF_SCHEMA, PROMPT_VERSION
 
 API_URL = "https://api.anthropic.com/v1/messages"
 PROMPT_PATH = Path(__file__).parent / "prompts" / f"closing-brief-{PROMPT_VERSION}.md"
-MAX_TOKENS = 4000
-TIMEOUT_SECONDS = 60
+# A month with many findings needs room: every issue lists its sessions by
+# identifier, and an answer cut off mid-object is not JSON at all. The first
+# real month (58 sessions, 11 findings) did not fit in 4,000 tokens.
+MAX_TOKENS = 16000
+TIMEOUT_SECONDS = 120
 
 
 class AnthropicBriefWriter:
@@ -70,15 +73,23 @@ class AnthropicBriefWriter:
         if response.status_code != 200:
             # The response body can echo request details; the status is enough.
             return self._draft(error=f"the model returned HTTP {response.status_code}")
+        body_json = response.json()
         text = "".join(
             block.get("text", "")
-            for block in response.json().get("content", [])
+            for block in body_json.get("content", [])
             if block.get("type") == "text"
         )
         try:
             payload = json.loads(text)
         except json.JSONDecodeError:
-            return self._draft(error="the model did not return JSON")
+            stop_reason = body_json.get("stop_reason")
+            if stop_reason == "max_tokens":
+                return self._draft(
+                    error=f"the model's answer was cut off at {MAX_TOKENS} tokens"
+                )
+            return self._draft(
+                error=f"the model did not return JSON (stop_reason={stop_reason})"
+            )
         if isinstance(payload, dict):
             for issue in payload.get("issues", []):
                 # The API may return an enum value in different capitalisation.
