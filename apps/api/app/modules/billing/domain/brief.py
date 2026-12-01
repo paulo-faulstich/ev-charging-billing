@@ -9,8 +9,8 @@ shown: the opinion, its findings with any recorded decision, and the sessions.
 No tariff and no money, so the brief cannot quote an amount it was never given.
 `check_brief` is the gate on the way back: a brief that contradicts the engine
 on whether the period can be closed, drops or invents a finding, flags the
-wrong thing as blocking or offers an action the product does not have is
-discarded, and the manager sees the opinion as it always was.
+wrong thing as blocking, offers an action the product does not have or states a
+number that cannot be traced to the data is discarded, and the manager sees the opinion as it always was.
 
 The same statements are measured offline against a held-out set of periods in
 `evals/closing_assistant`. The gate is the subset of those checks that can run
@@ -21,6 +21,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from .brief_numbers import ungrounded_numbers
 from .opinion import (
     AGGREGATE_MISMATCH,
     AGGREGATE_RECONCILED,
@@ -262,9 +263,14 @@ def check_brief(
     payload: Any,
     *,
     findings: tuple[PersistedFinding, ...],
-    session_ids: frozenset[str],
+    context: dict[str, Any],
 ) -> list[str]:
-    """Why this brief may not be shown. Empty when it may."""
+    """Why this brief may not be shown. Empty when it may.
+
+    `context` is what the model was given. Sessions and numbers the brief
+    mentions are held against it.
+    """
+    session_ids = {item["session_id"] for item in context["sessions"]}
     problems = _shape_problems(payload)
     if problems:
         return problems
@@ -346,4 +352,9 @@ def check_brief(
     )
     if _MONEY.search(text):
         problems.append("states an amount of money")
+    invented = ungrounded_numbers(payload, context)
+    if invented:
+        problems.append(
+            f"states numbers that are not in the data: {', '.join(invented)}"
+        )
     return problems

@@ -97,17 +97,13 @@ class WriteClosingBrief:
             findings=findings,
             sessions=dataset.sessions,
         )
-        session_ids = frozenset(item["session_id"] for item in context["sessions"])
-
         problems: list[str] = []
         for attempt in range(1, MAX_ATTEMPTS + 1):
             draft = await self.writer.write(context)
             if draft.error is not None:
                 problems = [draft.error]
                 continue
-            problems = check_brief(
-                draft.payload, findings=findings, session_ids=session_ids
-            )
+            problems = check_brief(draft.payload, findings=findings, context=context)
             if problems:
                 continue
             brief = ClosingBrief.from_payload(draft.payload)

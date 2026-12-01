@@ -1,7 +1,7 @@
 # Closing assistant: user, task and how it is measured
 
-Status: specification, evaluation cases (10 development, 26 held out) and code graders. No
-model is wired in yet.
+Status: implemented and evaluated. Measured results are in
+[closing-assistant-results.md](closing-assistant-results.md).
 
 ## The user
 

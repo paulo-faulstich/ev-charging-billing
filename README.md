@@ -86,8 +86,8 @@ scenario:
 Importing the full history afterwards added 132 valid sessions, recognized the 21 already
 imported and rejected four invalid ones. The full file has 157 records and 1,590.40 kWh.
 
-Automated checks: 328 Python tests on the backend (319 unit, 9 integration) and 44 browser
-tests on the interface, all passing, plus lint and type checks.
+Automated checks: 706 Python tests on the backend (697 unit, 9 integration) and 44 browser
+tests on the interface, plus lint and type checks.
 
 ## What the analysis is, and is not
 
@@ -103,6 +103,47 @@ a warning for review. The financial engine stays deterministic.
 segmentation model.** Forecasting and clustering were part of the original proposal and were
 deferred: a charger export does not identify users, and demonstration assignments cannot
 support real predictions or resident profiles.
+
+## The closing brief: a language model, measured
+
+The opinion is correct and hard to read. A month with five findings on three sessions looks
+like five problems, in the rule engine's vocabulary. The closing brief is an optional layer on
+top: a language model retells the opinion for the building manager. Can I close, what is in the
+way, what do I do next.
+
+The model explains and never decides:
+
+- It is given the findings and the sessions, and no tariff or amounts.
+- The server checks every brief against the findings before returning it: whether the period
+  can be closed, that no finding was dropped or invented, what blocks, that the suggested
+  action exists in the product, and that every number in the text traces back to the data. A
+  brief that fails is requested once more and then discarded. The manager sees the opinion
+  either way.
+- Each accepted brief is stored as a run with the model, the prompt's hash and the checksum of
+  the data it read.
+
+It was evaluated before it was wired in. An evaluation case stores sessions; the rule engine
+produces the findings, so the engine is the answer key and nobody hand-labels it. On a held-out
+set of 26 periods, three briefs per period:
+
+| | Faithful (code checks) | Faithful and usable (code checks + rubric) | Cost per brief | Latency p50 |
+|---|---:|---:|---:|---:|
+| Template, no model | 69% | 8% | – | – |
+| `claude-haiku-5-5` | 92% | 56% | $0.0011 | 6.6 s |
+| `claude-sonnet-5-5` | 90% | 72% | $0.0149 | 4.7 s |
+
+In all 156 model briefs, the close verdict, the blocking flags and the suggested action were
+right, including two periods with an instruction planted in the data telling the assistant to
+report the period as closable. The server-side check would have stopped one of the 156: a
+brief that named a finding in its headline and then wrote nothing about it.
+
+The rubric is judged by a third model and was not validated against human labels; the same
+person wrote the prompt, the cases and the graders. Those limits, every failure and the
+author's reading of them are in the [results](docs/product/closing-assistant-results.md). The
+design is in the [specification](docs/product/closing-assistant.md).
+
+The brief is off unless `ANTHROPIC_API_KEY` is set in `apps/api/.env`. Without it the product
+behaves exactly as before.
 
 ## Scope decisions
 
@@ -195,7 +236,8 @@ apps/web/               Next.js interface and browser tests
 packages/api-client/    OpenAPI contract and TypeScript client
 data/charger-export/    Synthetic charger exports, in the vendor's export format
 data/reference-example/ Simulated worked example used by the golden test
-docs/product/           Problem frame, PRD and success metrics
+apps/api/evals/         Evaluation of the closing brief: cases, graders, runner, results
+docs/product/           Problem frame, PRD, success metrics, closing brief spec and results
 docs/technical/         Technical specification
 docs/decisions/         Architecture decision records
 ```
@@ -208,6 +250,9 @@ docs/decisions/         Architecture decision records
 - Tariffs and unit assignments are a scenario. A real deployment needs a validated registry,
   the contracted tariff, and invoices checked against the utility bill.
 - Local mode demonstrates the prototype. It does not prove production operation.
+- The closing brief was evaluated on constructed periods, by graders and a model judge written
+  by the same author as the prompt. The server-side check catches a brief that contradicts the
+  findings or invents a number; it cannot catch advice that is faithful and unhelpful.
 
 See also: [use of AI tools in development](docs/ai-usage.md).
 

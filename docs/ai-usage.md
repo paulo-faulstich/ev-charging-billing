@@ -18,3 +18,5 @@ The author is responsible for the material and for explaining the flow, the allo
 ## Not the same as AI in the product
 
 Using generative tools during development does not mean they are part of the product. The closing opinion uses deterministic rules and robust statistics, with no call to a language model. Forecasting and clustering were deferred.
+
+One feature does call a language model at run time: the optional closing brief, which retells the opinion in plain language. It decides nothing, is checked against the opinion before it is shown, and is off without an API key. How it was evaluated is in the [results](product/closing-assistant-results.md).

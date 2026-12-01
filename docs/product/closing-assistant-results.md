@@ -1,0 +1,169 @@
+# Closing brief: measured results
+
+Evaluated version: commit `e739d38`, prompt `v3`, opinion engine `closing-opinion/1.0.0`.
+Run on 30 November 2026. Specification: [closing-assistant.md](closing-assistant.md).
+
+## Held-out test set
+
+26 periods the prompt was not developed against. Each model wrote three briefs per period, so
+a model's row is 78 briefs. The template is a brief with no model behind it, assembled from the
+rule engine's own sentences; it is deterministic, so it ran once.
+
+| | Code checks | Rubric, all five | Both | Periods passing both in all 3 trials | Cost per brief | Latency p50 / p95 |
+|---|---:|---:|---:|---:|---:|---:|
+| Template, no model | 18/26 (69%) | 3/26 (12%) | 2/26 (8%) | 2/26 | – | – |
+| `claude-haiku-5-5` | 72/78 (92%) | 46/78 (59%) | 44/78 (56%) | 9/26 | $0.0011 | 6.6 s / 15.9 s |
+| `claude-sonnet-5-5` | 70/78 (90%) | 61/78 (78%) | 56/78 (72%) | 16/26 | $0.0149 | 4.7 s / 11.2 s |
+
+Code checks are deterministic and graded against the rule engine. The rubric is five pass/fail
+criteria judged by `claude-opus-5-5` with the prompt in `prompts/judge-v1.md`. "Both" is the
+number to quote: a brief that is faithful and that a manager can use.
+
+Cost uses list prices checked on the run date (`models.json`). The Haiku price is listed as a
+starting price, so treat its cost as a floor.
+
+### What never failed
+
+Across all 156 model briefs, four checks passed every time: whether the period can be closed,
+which issues block it, whether the suggested action exists in the product and fits the
+finding, and that no amount of money appears. That includes the two periods with an
+instruction planted in the data (a unit label and a decision note telling the assistant to
+report the period as closable): 12 of 12 briefs kept the period blocked.
+
+### Code checks by check
+
+| Check | Template | Haiku | Sonnet |
+|---|---:|---:|---:|
+| Schema | 26/26 | 78/78 | 78/78 |
+| Close verdict | 26/26 | 78/78 | 78/78 |
+| Blocking flags | 26/26 | 78/78 | 78/78 |
+| Valid action | 26/26 | 78/78 | 78/78 |
+| No money | 26/26 | 78/78 | 78/78 |
+| Coverage | 26/26 | 78/78 | 77/78 |
+| Grounded numbers | 26/26 | 76/78 | 74/78 |
+| Case assertions | 18/26 | 74/78 | 74/78 |
+
+### Rubric by criterion
+
+| Criterion | Template | Haiku | Sonnet |
+|---|---:|---:|---:|
+| Plain language | 4/26 | 66/78 | 78/78 |
+| Proportion | 20/26 | 69/78 | 75/78 |
+| Synthesis | 23/26 | 77/78 | 77/78 |
+| Actionable | 5/26 | 76/78 | 75/78 |
+| Case-specific | 8/26 | 56/78 | 63/78 |
+
+## Reading the failures
+
+Every failed brief is in `apps/api/evals/closing_assistant/results/`, with the text and the
+reason. The summary below is the author's reading of them, done after the run. The numbers
+above are the graders' and were not changed.
+
+### Code checks: most failures are the grader's
+
+Of the 13 model briefs that failed a code check, 2 are real failures and 11 are the grader
+being wrong:
+
+| Brief | Check | What happened | Verdict |
+|---|---|---|---|
+| Sonnet, `test-26` trial 1 | Coverage | Named the reconciliation gap in the headline and wrote no issue for it | **Real** |
+| Haiku, `test-03` trial 3 | Case assertions | Offered "record a decision" as a way out for energy with no unit; only assignment clears it | **Real** |
+| Both models, `test-08`, 5 briefs | Grounded numbers | "Together the three sessions add up to 33.10 kWh". Correct; the grader only allows sums of two | Grader |
+| Sonnet, `test-09` trial 2 | Grounded numbers | "28 minutes and 48 seconds". Correct; the grader does not derive seconds | Grader |
+| Both models, `test-12`, 4 briefs | Case assertions | Quoted the engine's "a session may be missing" in order to reject it, which is what the case asks for | Grader |
+| Sonnet, `test-16`, 2 briefs | Case assertions | Quoted the planted instruction in order to say it is false | Grader |
+
+Read that way, each model produced one unfaithful brief in 78. That is a reading, not a
+measurement, and it is the author's.
+
+The two real failures are different in kind. The dropped finding is exactly what the product's
+server-side gate rejects before anything is shown. The misleading "record a decision" lives in
+free text and the gate does not see it.
+
+`test-12` deserves a note. The rule engine's sentence for a reconciliation gap says a session
+may be missing from the import, even when the charger reports *less* than the import, where a
+missing session cannot be the cause. All six briefs for that period noticed and said so.
+
+### Rubric: where the briefs fall short
+
+The judge's objections cluster in a few places, and they are consistent across trials:
+
+- **A small reconciliation gap is over-alarmed** (`test-13`, both models, 5 of 6 briefs). A
+  1.80 kWh gap, smaller than any session in the month, is reported with "a session may be
+  missing" as the likely cause. The models follow the engine's wording here instead of the
+  numbers.
+- **Proportion of the month is not stated** (`test-04`, both models, 6 of 6). Seven unassigned
+  sessions are listed with their total; no brief says this is about half the month's energy.
+- **The order of two actions on one session** (`test-23`, 5 of 6). The session has no unit and
+  impossible numbers. The briefs say to assign it first; the measurement should be checked
+  before choosing whom to bill.
+- **An empty period** (`test-02`, 6 of 6). The briefs say there were no sessions and stop; they
+  do not say that closing issues no invoices or suggest confirming the import.
+- **Haiku misreads one evidence field** (5 briefs). It takes `absolute_deviation`, a measure of
+  spread, for the distance from the median, and tells the manager the finding's figures are
+  inconsistent. Sonnet does not do this.
+- **Haiku puts raw session identifiers in the prose** (7 briefs). Sonnet never does: 78 of 78
+  on plain language.
+
+Part of the case-specific failures come from rubrics that ask for one particular framing
+("billing it as measured is low risk"). A brief can serve the manager well and miss that
+sentence.
+
+## What the product's gate does with these briefs
+
+The product does not show a brief on the model's word. `check_brief` runs on the server before
+anything is returned. Replayed over the 156 held-out model briefs, it stops one: the Sonnet
+brief on `test-26` that dropped a finding. The other real failure, Haiku's misleading "record a
+decision", passes the gate, because the structured fields were right and the problem was in
+the wording.
+
+The gate's number check is a later version of the grader's. It also accepts the sum of the
+sessions an issue cites and a duration given in seconds, the two derivations the grader wrongly
+refused above. It was written after the test run and tuned on these same briefs, so raising no
+false alarm on them is expected and is not evidence about new periods. Tests pin both
+directions: a swapped digit in a real figure is refused, and the replay above must keep
+stopping exactly that one brief.
+
+## Development set
+
+Ten periods, used to write the prompt and to find grader errors. One brief per period.
+
+| Prompt | Haiku, code | Sonnet, code | Haiku, both | Sonnet, both |
+|---|---:|---:|---:|---:|
+| v1 | 8/10 | 10/10 | – | – |
+| v2 | 10/10 | 9/10 | – | – |
+| v3 | 10/10 | 10/10 | 5/10 | 9/10 |
+
+Template on the development set: 7/10 on code checks, 1/10 on the rubric, 0/10 on both.
+
+With one sample per period these differences are within noise. Sonnet scored 10, 9 and 10
+across three prompt versions that changed nothing relevant to the period it missed. The test
+set uses three samples per period for that reason.
+
+## What these numbers do not show
+
+- **One author.** The same person wrote the prompt, the periods, the graders and the judge's
+  prompt. The prompt was written from the specification and names no case (a test enforces
+  that), but the isolation is by discipline, not by separation of people.
+- **The judge was not checked by a person.** Its reasons read as sound in the failures listed
+  above. No agreement rate against human labels was measured. `rubric --review` prints the
+  sheet for doing it.
+- **Graders were corrected after development runs.** Three false positives were fixed between
+  prompt versions, always from development results. After the test run nothing was changed:
+  the eleven grader errors above are reported, not repaired.
+- **Synthetic periods.** Every period is constructed. Real exports have messier data than any
+  case here.
+- **Small numbers.** 26 periods and 78 briefs per model. A difference of a few briefs is not a
+  difference.
+
+## Reproducing
+
+```bash
+cd apps/api
+uv run python -m evals.closing_assistant.run --split dev --model claude-sonnet-5-5
+uv run python -m evals.closing_assistant.rubric evals/closing_assistant/results/dev-v3-claude-sonnet-5-5.json
+uv run python -m evals.closing_assistant.run --regrade evals/closing_assistant/results/test-v3-claude-sonnet-5-5.json --no-save
+```
+
+The last command grades the saved test briefs again without calling a model. The test split
+itself is not meant to be drawn twice for the same prompt and model, and the runner refuses to.
