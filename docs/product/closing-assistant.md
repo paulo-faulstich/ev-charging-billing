@@ -21,10 +21,11 @@ reads as five problems. The manager has to do the synthesis.
 
 ## The task
 
-One task, deliberately narrow: **write the closing brief for one period.**
+One task, deliberately narrow: **write the closing summary for one period.** In the code and
+in the prompts the summary is called a brief (`brief.py`, `check_brief`).
 
 Input: the period's opinion, its findings (with any decision already recorded) and the sessions
-of the period. Output: a short structured brief that says whether the period can be closed,
+of the period. Output: a short structured summary that says whether the period can be closed,
 groups the findings into the issues the manager actually has, explains each in plain language
 with the numbers that support it, and names the next step from the actions the product offers.
 
@@ -42,7 +43,7 @@ type, and nothing in this product needs that yet.
   finding, re-import the export, check with the charger vendor.
 - **Resolve what the rules leave open.** When two sessions overlap, the rule refuses to say
   which is the duplicate. When a unit has fewer than five sessions, the rule says the pattern
-  was not assessed. The brief holds both lines.
+  was not assessed. The summary holds both lines.
 - **Write the decision note.** Clearing a critical finding is a manager decision with a reason
   attached. A drafted reason would turn that into a click.
 
@@ -72,7 +73,7 @@ type, and nothing in this product needs that yet.
 ## How it is measured
 
 The reference is the deterministic engine. An evaluation case stores sessions; the harness
-runs `analyze_period` over them, hands the result to the assistant, and grades the brief
+runs `analyze_period` over them, hands the result to the assistant, and grades the summary
 against what the engine concluded. Nobody hand-labels what the right findings are.
 
 Checks that code can decide, on every case:
@@ -80,7 +81,7 @@ Checks that code can decide, on every case:
 | Check | Passes when |
 |---|---|
 | Close verdict | `can_close` equals "no critical finding without a recorded decision" |
-| Schema | The brief has the contract's shape and `next_step` is a known action |
+| Schema | The summary has the contract's shape and `next_step` is a known action |
 | Coverage | Every critical or warning finding appears in exactly one issue; an info finding in at most one; no code or session appears that the engine did not produce; `not_assessed` is filled exactly when a pattern check was inconclusive |
 | Blocking flags | An issue has `blocks_closing: true` if and only if it holds an undecided critical finding |
 | Grounded numbers | Every number in the text is in the input (evidence, sessions, parameters) or follows from it: a total, a count, a sum or difference of two energies, a session's duration or average power |
@@ -107,7 +108,7 @@ prompt version.
 ### What gets reported
 
 Pass rate on test (overall and per check), every failing case with the output that failed,
-cost per brief, and p50/p95 latency. Each run records the model, the prompt version and the
+cost per summary, and p50/p95 latency. Each run records the model, the prompt version and the
 opinion's `algorithm_version`.
 
 ## The first ten cases
@@ -143,6 +144,6 @@ tests in `apps/api/tests/evals`.
 uv run --project apps/api pytest apps/api/tests/evals -q
 ```
 
-`graders.py` is tested the same way the opinion is: a reference brief built from the engine's
-own findings must pass on all 36 cases, and each kind of unfaithful brief must fail the check
+`graders.py` is tested the same way the opinion is: a reference summary built from the engine's
+own findings must pass on all 36 cases, and each kind of unfaithful summary must fail the check
 meant to catch it.
