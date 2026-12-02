@@ -14,7 +14,8 @@ can be traced back to the source records.
 
 ![Overview of a closed month: energy, assigned sessions, daily consumption and the closing opinion](docs/screenshots/dashboard.png)
 
-Walkthrough of the interface, recorded on the synthetic July 2026 scenario:
+Walkthrough of the interface, recorded on the synthetic July 2026 scenario, before the closing
+page was redesigned (the [current closing](#the-closing-brief-a-language-model-measured) is shown further down):
 
 https://github.com/user-attachments/assets/9efad8cd-f240-4b23-9c74-4e3eec6d2d44
 
@@ -114,7 +115,16 @@ way, what do I do next.
 ![Closing page for May 2026: the month cannot be closed, three problems to resolve, each explained in plain language with its next step](docs/screenshots/closing.png)
 
 The page groups the findings into problems by rule and counts them itself; the model's text
-appears only inside the rows. The model explains and never decides:
+appears only inside the rows.
+
+[![Walkthrough of the closing with the brief, 78 seconds](docs/media/closing-walkthrough.jpg)](docs/media/closing-walkthrough.mp4)
+
+A 78-second walkthrough of closing May 2026: the rules' verdict, the wait while the model
+writes, the explanations, and a decision recorded by the manager. The explanations on screen
+were written by `claude-sonnet-5-5` for this month and are replayed in the recording, with the
+wait shortened to about ten seconds.
+
+The model explains and never decides:
 
 - It is given the findings and the sessions, and no tariff or amounts.
 - The server checks every brief against the findings before returning it: whether the period
