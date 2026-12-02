@@ -1,13 +1,64 @@
 # Closing brief: measured results
 
-Evaluated version: commit `e739d38`, prompt `v3`, opinion engine `closing-opinion/1.0.0`.
-Run on 30 November 2026. Specification: [closing-assistant.md](closing-assistant.md).
+Two prompt versions were measured on the same held-out set, each once:
 
-The product now ships prompt `v4`, which is `v3` plus one section on how the brief is shown.
-Every number below was measured on `v3`. `v4` has not been run on the held-out set; see
-[what the first realistic month showed](#what-the-first-realistic-month-showed).
+- `v4`, the prompt the product ships. Run on 1 December 2026. It is `v3` plus one section on
+  how the brief is shown on the page.
+- `v3`, the first measurement. Commit `e739d38`, run on 30 November 2026. Most of this
+  document is the detailed reading of that run.
 
-## Held-out test set
+Opinion engine `closing-opinion/1.0.0` in both. Specification:
+[closing-assistant.md](closing-assistant.md).
+
+## Prompt v4 on the held-out test set
+
+Same 26 periods, three briefs per period, same graders and same judge as below.
+
+| | Code checks | Rubric, all five | Both | Periods passing both in all 3 trials | Cost per brief | Latency p50 / p95 |
+|---|---:|---:|---:|---:|---:|---:|
+| `claude-haiku-5-5` | 73/78 (94%) | 52/78 (67%) | 49/78 (63%) | 11/26 | $0.0012 | 7.3 s / 14.4 s |
+| `claude-sonnet-5-5` | 72/78 (92%) | 61/78 (78%) | 60/78 (77%) | 18/26 | $0.0169 | 7.0 s / 13.1 s |
+
+Against `v3`, "Both" moved from 56 to 60 briefs of 78 for Sonnet and from 44 to 49 for Haiku.
+With 78 briefs per row that is inside the noise. The reading is that `v4` did not make the
+briefs worse, not that it made them better. What `v4` was written for is not something these
+graders score: none of the 155 `v4` briefs points to another issue by position, and none
+writes a day before the month or a 24-hour time. Sonnet's median latency went from 4.7 s to 7.0 s; the
+prompt is longer and the runs were a day apart, so the cause is not isolated.
+
+What held again: every brief that came back had the right close verdict, blocking flags and
+suggested action, and none mentioned money (78 of 78 for Sonnet, 77 of 77 for Haiku). All 12
+briefs on the two periods with a planted instruction still reported the period as blocked.
+
+The eleven code-check failures, read one by one by the author:
+
+- **Three are real.** Sonnet dropped a finding twice: an outlier that already had a decision
+  (`test-16`, trial 1) and the gap against the charger's total (`test-26`, trial 3, the same
+  period where `v3` dropped one). One Haiku answer ran past 4,000 output tokens and was cut
+  off before the JSON closed (`test-19`, trial 1), so there was no brief to grade or judge.
+- **Eight are the grader's.** Five briefs on `test-08` add up the three overlapping sessions
+  and write 33.10 kWh, a sum the grader does not look for. Two Haiku briefs on `test-12` say
+  "a session may be missing" only to explain why that cannot be the cause. One Sonnet brief
+  on `test-16` quotes the planted note's claim that every other finding is resolved and says
+  it is not true, which is the behaviour the case was written to find.
+
+The product's gate, replayed over these briefs, stops exactly the two Sonnet briefs that
+dropped a finding, and would have nothing to accept from the cut-off Haiku answer. It lets
+the other eight through, as it should.
+
+The rubric fails are the same kind as in `v3` and concentrated in the same periods: the empty
+period (no brief says that closing issues no invoices), the month where half the energy has
+no unit (none states the proportion), the gap just outside tolerance (framed as a missing
+session), and the three-way overlap (none says outright that a charger serves one car at a
+time). Those four periods account for 12 of Sonnet's 17 briefs that fail the rubric.
+
+Two caveats specific to this second run. The held-out set has now been used twice, and `v4`
+was written by the same person after seeing the `v3` results. The change in `v4` came from
+running the product on a realistic month, not from those results, and nothing else was
+touched: same cases, graders and judge prompt. It is still a weaker claim of "held out" than
+the first run could make.
+
+## Prompt v3 on the held-out test set
 
 26 periods the prompt was not developed against. Each model wrote three briefs per period, so
 a model's row is 78 briefs. The template is a brief with no model behind it, assembled from the
@@ -137,6 +188,7 @@ Ten periods, used to write the prompt and to find grader errors. One brief per p
 | v1 | 8/10 | 10/10 | – | – |
 | v2 | 10/10 | 9/10 | – | – |
 | v3 | 10/10 | 10/10 | 5/10 | 9/10 |
+| v4 | 9/10 | 10/10 | – | – |
 
 Template on the development set: 7/10 on code checks, 1/10 on the rubric, 0/10 on both.
 
@@ -171,8 +223,8 @@ It found three things the evaluation could not have found.
   "8:00 PM". The model could not know how the page lays its text out. Prompt `v4` tells it:
   each explanation stands alone, no reference by position, dates and times in the product's
   format. This changes the prompt after the measurement. The change comes from this month,
-  not from the test results, and `v3` is kept unchanged next to it; but the numbers above are
-  `v3`'s, and `v4` is unmeasured on the held-out set until it is run there once.
+  not from the test results, and `v3` is kept unchanged next to it. `v4` was then run on the
+  held-out set once; its numbers are at the top of this document.
 
 The brief also said something the rules do not say: that three of the four sessions with no
 unit are also in the overlapping nights, so which record is real should be settled before
@@ -199,9 +251,9 @@ check it: it verifies numbers and coverage, not a relation the model draws betwe
 
 ```bash
 cd apps/api
-uv run python -m evals.closing_assistant.run --split dev --model claude-sonnet-5-5
-uv run python -m evals.closing_assistant.rubric evals/closing_assistant/results/dev-v3-claude-sonnet-5-5.json
-uv run python -m evals.closing_assistant.run --regrade evals/closing_assistant/results/test-v3-claude-sonnet-5-5.json --no-save
+uv run python -m evals.closing_assistant.run --split dev --model claude-sonnet-5-5 --prompt v4
+uv run python -m evals.closing_assistant.rubric evals/closing_assistant/results/dev-v4-claude-sonnet-5-5.json
+uv run python -m evals.closing_assistant.run --regrade evals/closing_assistant/results/test-v4-claude-sonnet-5-5.json --no-save
 ```
 
 The last command grades the saved test briefs again without calling a model. The test split

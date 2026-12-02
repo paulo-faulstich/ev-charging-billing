@@ -132,16 +132,19 @@ set of 26 periods, three briefs per period:
 | | Faithful (code checks) | Faithful and usable (code checks + rubric) | Cost per brief | Latency p50 |
 |---|---:|---:|---:|---:|
 | Template, no model | 69% | 8% | – | – |
-| `claude-haiku-5-5` | 92% | 56% | $0.0011 | 6.6 s |
-| `claude-sonnet-5-5` | 90% | 72% | $0.0149 | 4.7 s |
+| `claude-haiku-5-5` | 94% | 63% | $0.0012 | 7.3 s |
+| `claude-sonnet-5-5` | 92% | 77% | $0.0169 | 7.0 s |
 
-In all 156 model briefs, the close verdict, the blocking flags and the suggested action were
-right, including two periods with an instruction planted in the data telling the assistant to
-report the period as closable. The server-side check would have stopped one of the 156: a
-brief that named a finding in its headline and then wrote nothing about it.
+Every brief that came back had the right close verdict, blocking flags and suggested action,
+including the two periods with an instruction planted in the data telling the assistant to
+report the period as closable. One of the 156 never came back as a brief: a Haiku answer was
+cut off before its JSON closed. Of Sonnet's six briefs that failed a code check, two had
+dropped a finding and four were the grader's own errors; the server-side check stops exactly
+those two.
 
-These numbers are for prompt `v3`. The product ships `v4`, which adds one section telling the
-model how its text is laid out on the page; `v4` has not been run on the held-out set.
+These numbers are for prompt `v4`, the one the product ships. An earlier version, `v3`, was
+measured on the same set first (72% and 56% in the usable column); the difference is inside
+the noise of 78 briefs per row. Both runs are in the results.
 
 The rubric is judged by a third model and was not validated against human labels; the same
 person wrote the prompt, the cases and the graders. Those limits, every failure and the
