@@ -117,12 +117,13 @@ way, what do I do next.
 The page groups the findings into problems by rule and counts them itself; the model's text
 appears only inside the rows.
 
-[![Walkthrough of the closing with the brief, 78 seconds](docs/media/closing-walkthrough.jpg)](docs/media/closing-walkthrough.mp4)
+[![Walkthrough of the product, then of a month that cannot close, about two and a half minutes](docs/media/closing-walkthrough.jpg)](docs/media/closing-walkthrough.mp4)
 
-A 78-second walkthrough of closing May 2026: the rules' verdict, the wait while the model
-writes, the explanations, and a decision recorded by the manager. The explanations on screen
-were written by `claude-sonnet-5-5` for this month and are replayed in the recording, with the
-wait shortened to about ten seconds.
+The walkthrough runs about two and a half minutes. The first half goes through the product on
+July 2026, a month that closed cleanly. The second half is May 2026: the checks block the
+closing, the model writes its explanations, and the manager records a decision. The
+explanations on screen were written by `claude-sonnet-5-5` for this month and are replayed in
+the recording, with the wait cut to about ten seconds.
 
 The model explains and never decides:
 
