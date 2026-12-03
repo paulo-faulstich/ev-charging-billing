@@ -16,13 +16,14 @@ can be traced back to the source records.
 
 ![Overview of a closed month: energy, assigned sessions, daily consumption and the closing opinion](docs/screenshots/dashboard.png)
 
-Walkthrough of the product on synthetic data, about two and a half minutes. The first half is
-July 2026, a month that closed cleanly. The second half is May 2026: the checks block the
-closing, a language model explains each problem, and the manager records a decision. Those
-explanations were written by `claude-sonnet-5-5` for this month and are replayed in the
-recording, with the wait cut to about ten seconds.
+Walkthrough of the product on synthetic data, a little under three minutes. The first half is
+July 2026, a month that closed cleanly. The second half is November 2026: the checks block the
+closing, the [closing agent](#the-closing-agent-it-proposes-the-manager-approves) investigates,
+and the manager approves four of its proposals and is left with one question. The plan on screen
+was produced by `claude-haiku-5-5` for this month in the app and is replayed in the recording,
+with the wait cut to a few seconds.
 
-https://github.com/user-attachments/assets/9e483481-63fe-4a8e-98ca-176d16695f8c
+[![Walkthrough of the product and of the closing agent](docs/media/closing-walkthrough.jpg)](docs/media/closing-walkthrough.mp4)
 
 ## The problem
 
@@ -92,7 +93,7 @@ scenario:
 Importing the full history afterwards added 132 valid sessions, recognized the 21 already
 imported and rejected four invalid ones. The full file has 157 records and 1,590.40 kWh.
 
-Automated checks: 752 Python tests on the backend (743 unit, 9 integration) and 44 browser
+Automated checks: 933 Python tests on the backend (924 unit, 9 integration) and 44 browser
 tests on the interface, plus lint and type checks.
 
 ## What the analysis is, and is not
@@ -161,6 +162,70 @@ design is in the [specification](docs/product/closing-assistant.md).
 
 The summary is off unless `ANTHROPIC_API_KEY` is set in `apps/api/.env`. Without it the product
 behaves exactly as before.
+
+## The closing agent: it proposes, the manager approves
+
+The summary says what blocks the month. The manager still has to investigate each item: open
+the session, look up the card, check whether it showed up in earlier months, compare two
+overlapping rows against the charger's own total. The closing agent does that investigation
+and comes back with one entry per blocking item. Either a proposal (bill this session to a
+unit, leave a session out of billing, record a decision on a finding) with the evidence for
+it, or a hand-back that says what a person has to find out and why the data cannot settle it.
+
+The agent reads and never writes:
+
+- Six read-only tools: the period, its sessions, one session with its export row, a card and
+  every session that carried it, a unit's history, and a simulation of what the rules would
+  conclude after a set of actions. None returns a tariff or an amount of money.
+- A plan goes through a gate in code before anyone sees it: one entry per blocking item, only
+  the actions the finding allows, targets that exist, an explanation for each entry, no money.
+  A plan that fails is sent back once with the reasons and dropped if it fails again.
+- The manager approves or rejects each proposal on the Closing screen, one at a time. There is
+  no "approve all". A decision on a finding needs the manager's own note; the agent's evidence
+  is stored next to it and is not the reason.
+- An approved proposal runs through the same action as the manual button, under the manager's
+  name, and the rules run again. If the month changes by another hand, open proposals go
+  stale.
+- Every run is stored with the model, the prompt version, every tool call and its result, the
+  plan, tokens, cost and latency. Approvals and rejections are audit events.
+
+Measured before it reached the screen, the same way as the summary. A case is a small month;
+the rule engine produces the findings, and each blocking item has authored right answers. The
+grader applies every proposal as if approved and runs the rules again. Held-out set: 24
+months written before the first prompt, three runs each.
+
+| | Cases passed | Wrongful actions | Needless hand-backs | Cost per run | Latency p50 |
+|---|---:|---:|---:|---:|---:|
+| Do nothing | 9/24 | 0 | 18 | – | – |
+| Fixed rules, no model | 12/24 | 7 | 6 | – | – |
+| `claude-haiku-5-5` | 71/72 | 0 | 1 | $0.0021 | 7.4 s |
+| `claude-sonnet-5-5` | 72/72 | 0 | 0 | $0.0374 | 7.1 s |
+
+The fixed rules fail where the evidence needs reading: a card billed to two units before, a
+card revoked before the charge, the charger's serial in the card column, two cars handing
+over. Neither model proposed a wrongful action in any run, including the two months with an
+instruction planted in the data. Haiku's one failure: a record that ends before it starts,
+which the charger's total shows was never delivered, handed back to check with the vendor
+instead of excluded. The month stays blocked; nothing is billed wrongly. The product uses
+Haiku.
+
+The prompt went through three versions on ten development cases, and the gate moved into the
+agent's loop after both models failed one run of thirty on structure. What the specification
+asks of the gate and is not built yet (checking that every number traces to a tool result), the
+limits and every failure are in the
+[results](docs/product/closing-agent-results.md). The design is in the
+[specification](docs/product/closing-agent.md).
+
+![The agent's plan for November 2026: an excluded duplicate, a decision with the manager's note and two assignments, each approved, with the evidence the agent read](docs/screenshots/agent-plan.png)
+
+The first run on a real month in the app found something the evaluation had not: Haiku copied
+the wrong unit id into one assignment. The specification already asked the gate to require a
+link between the card and the unit, and that check had not been built; it is now, and it refuses
+none of the 286 plans stored from the evaluation. The [results](docs/product/closing-agent-results.md#the-first-real-month)
+tell the whole episode.
+
+The month in the video is seeded by `apps/api/scripts/seed_demo_agent_month.py`. Like the
+summary, the agent is off unless `ANTHROPIC_API_KEY` is set.
 
 ## Scope decisions
 
@@ -253,8 +318,8 @@ apps/web/               Next.js interface and browser tests
 packages/api-client/    OpenAPI contract and TypeScript client
 data/charger-export/    Synthetic charger exports, in the vendor's export format
 data/reference-example/ Simulated worked example used by the golden test
-apps/api/evals/         Evaluation of the closing summary: cases, graders, runner, results
-docs/product/           Problem frame, PRD, success metrics, closing summary spec and results
+apps/api/evals/         Evaluations of the closing summary and the closing agent: cases, graders, runners, results
+docs/product/           Problem frame, PRD, success metrics, specs and results of the summary and the agent
 docs/technical/         Technical specification
 docs/decisions/         Architecture decision records
 ```
@@ -270,6 +335,9 @@ docs/decisions/         Architecture decision records
 - The closing summary was evaluated on constructed periods, by graders and a model judge written
   by the same author as the prompt. The server-side check catches a summary that contradicts the
   findings or invents a number; it cannot catch advice that is faithful and unhelpful.
+- The closing agent was evaluated on 34 constructed months, with right answers authored by the
+  same person who wrote the prompt and the grader, and with every proposal approved. How often a
+  real manager would catch a wrong proposal is not measured.
 
 See also: [use of AI tools in development](docs/ai-usage.md).
 

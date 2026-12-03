@@ -64,11 +64,12 @@ the bar is known before the agent exists.
 ## Running the agent
 
 The prompt lives with the product, in
-`app/modules/closing_agent/prompts/agent-v1.md`; a new version is a new file.
+`app/modules/closing_agent/prompts/` (`agent-v3.md` ships); a new version is a
+new file. Results: [`docs/product/closing-agent-results.md`](../../../../docs/product/closing-agent-results.md).
 The loop (`app/modules/closing_agent/application/run_agent.py`) is the one the
 product will use. It lists the blocking items in the first message, lets the
 model call the six read-only tools, and after 12 calls leaves it only
-`submit_plan`.
+`submit_plan`. A plan that fails the structural gate goes back once.
 
 ```bash
 uv run python -m evals.closing_agent.run --split dev --baseline rules
@@ -76,6 +77,7 @@ export ANTHROPIC_API_KEY=...   # in your own shell
 uv run python -m evals.closing_agent.run --split dev --model claude-haiku-5-5
 uv run python -m evals.closing_agent.run --split dev --model claude-sonnet-5-5
 uv run python -m evals.closing_agent.run --split dev --model claude-sonnet-5-5 --case dev-07
+uv run python -m evals.closing_agent.run --split test --held-out --model claude-haiku-5-5 --trials 3
 uv run pytest tests/evals/test_closing_agent_harness.py -q
 ```
 

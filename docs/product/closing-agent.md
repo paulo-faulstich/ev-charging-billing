@@ -1,6 +1,6 @@
 # Closing agent: what it may do, what it asks, and how it is measured
 
-Status: specification. Nothing here is implemented yet. It builds on the closing summary
+Status: built and measured with prompt `agent-v3`. Results: [closing-agent-results.md](closing-agent-results.md). The gate checks listed below that are not built yet are named there. It builds on the closing summary
 ([closing-assistant.md](closing-assistant.md)), which explains a blocked month and stops there.
 
 ## The user and the gap
@@ -306,4 +306,8 @@ exhausts its budget; a closed period.
    `submit_plan`, and after 12 tool calls offers only `submit_plan`. A run that
    still ends without a plan has none. Iterated on dev only.
 5. Gate, runs and proposals in the database, approval on the Closing screen.
-6. Held-out run, results document, README, video, site.
+   Done, with the structural gate inside the loop. The assignment-evidence check
+   was added after the first real month (see the results). Not built: the
+   evidence check and money on the approval card.
+6. Held-out run, results document, README, video, site. Held-out run done on
+   2 December 2026: Haiku 71/72, Sonnet 72/72, no wrongful action.
