@@ -12,7 +12,7 @@ from app.modules.billing.domain.opinion import UNASSIGNED_ENERGY
 
 from .world import ClosingWorld
 
-PROMPT_VERSION = "agent-v1"
+PROMPT_VERSION = "agent-v2"
 
 HAND_BACK_REASONS = ("ask_manager", "check_with_vendor", "reimport_export")
 

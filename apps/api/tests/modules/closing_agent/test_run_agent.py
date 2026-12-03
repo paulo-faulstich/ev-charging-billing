@@ -11,7 +11,9 @@ import pytest
 from test_tools import NIGHT, session, uid, world
 
 from app.modules.closing_agent.application.run_agent import (
+    MAX_NUDGES,
     MAX_TOOL_CALLS,
+    NUDGE,
     SUBMIT_PLAN,
     ModelTurn,
     run_agent,
@@ -79,7 +81,8 @@ async def test_the_first_message_lists_every_blocking_item() -> None:
     opening = model.seen[0]["messages"][0]["content"]
     assert [item["code"] for item in run.items] == ["UNASSIGNED_ENERGY"]
     assert str(uid("orphan")) in opening
-    assert model.seen[0]["tool_choice"] == {"type": "any"}
+    # Some models refuse a forced tool choice; every model gets the same rule.
+    assert model.seen[0]["tool_choice"] == {"type": "auto"}
 
 
 async def test_tool_results_go_back_to_the_model_and_errors_are_marked() -> None:
@@ -109,18 +112,35 @@ async def test_after_the_budget_the_model_can_only_submit() -> None:
 
     last = model.seen[-1]
     assert [tool["name"] for tool in last["tools"]] == [SUBMIT_PLAN]
-    assert last["tool_choice"] == {"type": "tool", "name": SUBMIT_PLAN}
     assert run.stopped == "submitted"
     assert len(run.tool_calls) == MAX_TOOL_CALLS
 
 
+async def test_a_reply_in_prose_gets_a_reminder_and_the_run_goes_on() -> None:
+    month = orphan_month()
+    model = ScriptedModel(
+        [
+            [{"type": "text", "text": "I think it is A-101."}],
+            [use(SUBMIT_PLAN, {"entries": []})],
+        ]
+    )
+
+    run = await run_agent(month, model, system="s", prompt_version="v")
+
+    assert run.stopped == "submitted"
+    assert run.nudges == 1
+    assert model.seen[1]["messages"][-1] == {"role": "user", "content": NUDGE}
+
+
 async def test_a_model_that_never_submits_ends_with_no_plan() -> None:
     month = orphan_month()
-    model = ScriptedModel([[{"type": "text", "text": "I think it is A-101."}]])
+    prose = [{"type": "text", "text": "I think it is A-101."}]
+    model = ScriptedModel([prose] * (MAX_NUDGES + 1))
 
     run = await run_agent(month, model, system="s", prompt_version="v")
 
     assert run.plan is None
+    assert run.nudges == MAX_NUDGES
     assert run.stopped.startswith("no tool call")
 
 
@@ -161,7 +181,26 @@ async def test_the_http_adapter_sends_tools_and_reads_tool_use() -> None:
     assert (turn.input_tokens, turn.output_tokens) == (1200, 40)
 
 
-async def test_the_http_adapter_reports_failures_without_the_body() -> None:
+async def test_the_http_adapter_reports_the_apis_reason() -> None:
+    body = {
+        "type": "error",
+        "error": {"type": "invalid_request_error", "message": "bad tool"},
+    }
+    model = AnthropicAgentModel(
+        "k",
+        "claude-test",
+        transport=httpx.MockTransport(lambda _: httpx.Response(400, json=body)),
+        retries=0,
+    )
+
+    turn = await model.respond(
+        system="s", messages=[], tools=[], tool_choice={"type": "any"}
+    )
+
+    assert turn.error == "HTTP 400 invalid_request_error: bad tool"
+
+
+async def test_a_body_that_is_not_json_is_not_echoed() -> None:
     model = AnthropicAgentModel(
         "k",
         "claude-test",

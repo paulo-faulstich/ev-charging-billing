@@ -70,8 +70,7 @@ class AnthropicAgentModel:
                 await asyncio.sleep(2**attempt)
         assert response is not None
         if response.status_code != 200:
-            # The body can echo the request; the status says enough.
-            return ModelTurn([], None, error=f"HTTP {response.status_code}")
+            return ModelTurn([], None, error=_describe(response))
         payload = response.json()
         usage = payload.get("usage", {})
         return ModelTurn(
@@ -80,3 +79,13 @@ class AnthropicAgentModel:
             input_tokens=int(usage.get("input_tokens", 0)),
             output_tokens=int(usage.get("output_tokens", 0)),
         )
+
+
+def _describe(response: httpx.Response) -> str:
+    """The status and the API's own error type and message, never the request."""
+    try:
+        error = response.json().get("error", {})
+        detail = f"{error.get('type', '')}: {str(error.get('message', ''))[:200]}"
+    except ValueError:
+        detail = ""
+    return f"HTTP {response.status_code} {detail}".strip()

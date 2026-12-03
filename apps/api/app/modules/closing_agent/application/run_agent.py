@@ -9,9 +9,12 @@ lists the blocking items. The model decides how, by investigating with the six
 read-only tools, and answers by calling `submit_plan`. It has no tool that
 changes anything.
 
-Budget: after `MAX_TOOL_CALLS` investigations the model may only submit. A run
-that still does not produce a plan, or exceeds the token ceiling, ends with no
-plan, and the manager sees the month as it always was.
+Budget: after `MAX_TOOL_CALLS` investigations the only tool offered is
+`submit_plan`. Tool choice stays `auto` throughout, because some models refuse
+a forced choice; a reply with no tool call gets a reminder, at most
+`MAX_NUDGES` times. A run that still does not produce a plan, or exceeds the
+token ceiling, ends with no plan, and the manager sees the month as it always
+was.
 """
 
 import json
@@ -25,6 +28,11 @@ from app.modules.closing_agent.domain.world import ClosingWorld
 
 MAX_TOOL_CALLS = 12
 MAX_TURNS = 16
+MAX_NUDGES = 2
+NUDGE = (
+    "Reply by calling a tool. When you have what you need, call submit_plan "
+    "with one entry for each blocking item."
+)
 TOKEN_CEILING = 400_000
 
 SUBMIT_PLAN = "submit_plan"
@@ -82,6 +90,7 @@ class AgentRun:
     output_tokens: int = 0
     latency_s: float = 0.0
     stopped: str = ""
+    nudges: int = 0
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -95,6 +104,7 @@ class AgentRun:
             "output_tokens": self.output_tokens,
             "latency_s": round(self.latency_s, 2),
             "stopped": self.stopped,
+            "nudges": self.nudges,
         }
 
 
@@ -135,11 +145,7 @@ async def run_agent(
                 system=system,
                 messages=messages,
                 tools=[SUBMIT_TOOL] if must_submit else tools,
-                tool_choice=(
-                    {"type": "tool", "name": SUBMIT_PLAN}
-                    if must_submit
-                    else {"type": "any"}
-                ),
+                tool_choice={"type": "auto"},
             )
             run.turns += 1
             run.input_tokens += turn.input_tokens
@@ -153,8 +159,13 @@ async def run_agent(
 
             uses = [block for block in turn.content if block.get("type") == "tool_use"]
             if not uses:
-                run.stopped = f"no tool call (stop_reason={turn.stop_reason})"
-                return run
+                if run.nudges >= MAX_NUDGES or not turn.content:
+                    run.stopped = f"no tool call (stop_reason={turn.stop_reason})"
+                    return run
+                run.nudges += 1
+                messages.append({"role": "assistant", "content": turn.content})
+                messages.append({"role": "user", "content": NUDGE})
+                continue
             messages.append({"role": "assistant", "content": turn.content})
 
             results = []

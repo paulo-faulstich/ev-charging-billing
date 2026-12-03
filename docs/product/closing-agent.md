@@ -105,6 +105,22 @@ second kind, so the right action there is a decision, not an exclusion.
 The summary's prompt `v4` tells the model that a session cannot be discarded. Once this ships,
 the summary needs a `v5`, measured the same way as `v4`.
 
+### Card evidence
+
+A card registered to a unit settles who charged, including for sessions before
+the registration date: registering a card is how a manager records whose it
+is, and they usually do it after its sessions arrive without a unit. It stops
+counting when something contradicts it: the card was revoked before the
+session, or earlier sessions with the card were billed to another unit. An
+unregistered card counts only when every earlier session with it went to the
+same unit. The charger's serial in the card column is never a card.
+
+This was settled after the first dev run: prompt `agent-v1` said a
+registration had to be valid on the session's date, both models followed it
+and asked about cards registered later, and the cases assumed the rule above.
+The rule is the product's decision, so the prompt changed (`agent-v2`); the
+cases did not.
+
 ## Approval
 
 | Step | Who |

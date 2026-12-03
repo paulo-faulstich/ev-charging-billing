@@ -104,10 +104,12 @@ def main() -> None:
                         case.world, model, system=system, prompt_version=args.prompt
                     )
                 )
-                if run.stopped.startswith("model error: HTTP 40"):
-                    sys.exit(
-                        f"The API refused the request ({run.stopped}). Check the key."
-                    )
+                if run.stopped.startswith(
+                    ("model error: HTTP 401", "model error: HTTP 403")
+                ):
+                    sys.exit(f"The API refused the key ({run.stopped}).")
+                if run.stopped.startswith("model error: HTTP 4"):
+                    sys.exit(f"The API rejected the request: {run.stopped}")
                 result = grade(case, run.plan)
                 summary.add(result)
                 cost = _cost(args.model, run.input_tokens, run.output_tokens)
