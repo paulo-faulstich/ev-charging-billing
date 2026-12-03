@@ -9,12 +9,17 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
-from conftest import import_fixture
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.modules.closing_agent.application.run_agent import ModelTurn
 from app.modules.closing_agent.presentation.dependencies import get_agent_model
+
+CARD_FIXTURE = (
+    "Start Time,End Time,Charging Energy(kWh),Charging Port,Card ID,Device SN\n"
+    "29/08/2026 17:10:00,29/08/2026 18:10:00,7.00,1,RFID-TEST-0001,STN00DEMO0000001\n"
+    "29/08/2026 18:30:00,29/08/2026 19:00:00,3.50,1,,STN00DEMO0000001\n"
+)
 
 
 class PlanningModel:
@@ -61,7 +66,14 @@ class PlanningModel:
 def analysed_month(
     api_client: TestClient, auth_headers: dict[str, str]
 ) -> Iterator[dict[str, Any]]:
-    import_fixture(api_client, auth_headers)
+    # The first session carries a resident's card, registered after the
+    # import, so the scripted assignment has a link the gate accepts.
+    imported = api_client.post(
+        "/v1/import-batches",
+        headers=auth_headers,
+        files={"file": ("sems.csv", CARD_FIXTURE.encode(), "text/csv")},
+    )
+    assert imported.status_code == 201
     period = api_client.post(
         "/v1/billing-periods", headers=auth_headers, json={"periodValue": "2026-08"}
     ).json()
@@ -73,6 +85,12 @@ def analysed_month(
     unit = api_client.get("/v1/assignment-units", headers=auth_headers).json()["items"][
         0
     ]
+    registered = api_client.post(
+        "/v1/charging-cards",
+        headers=auth_headers,
+        json={"cardId": "RFID-TEST-0001", "unitId": unit["id"], "label": "Test card"},
+    )
+    assert registered.status_code == 201
     app.dependency_overrides[get_agent_model] = lambda: PlanningModel(unit["id"])
     yield {"period_id": period_id, "unit": unit}
     app.dependency_overrides.pop(get_agent_model, None)

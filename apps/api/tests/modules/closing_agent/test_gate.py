@@ -1,20 +1,29 @@
 """The gate: a plan is complete and every entry is something the product can do."""
 
+from dataclasses import replace
 from datetime import timedelta
+from decimal import Decimal
 from typing import Any
 
-from test_tools import A101, NIGHT, duplicate_month, session, uid, world
+from test_tools import A101, A102, NIGHT, duplicate_month, session, uid, world
 
 from app.modules.closing_agent.domain.gate import check_plan
 from app.modules.closing_agent.domain.plan import blocking_items
+from app.modules.closing_agent.domain.world import PastSession, WorldCard
+
+REGISTERED_TO_A101 = WorldCard(
+    "04A1", A101.id, "Blue tag", NIGHT - timedelta(days=90), None
+)
 
 
-def orphan_month():  # type: ignore[no-untyped-def]
+def orphan_month(card: str = "04A1", **links: Any):  # type: ignore[no-untyped-def]
+    links.setdefault("cards", (REGISTERED_TO_A101,))
     return world(
         [
             session("known", NIGHT, "10"),
-            session("orphan", NIGHT + timedelta(days=2), "7", unit=None, card="04A1"),
-        ]
+            session("orphan", NIGHT + timedelta(days=2), "7", unit=None, card=card),
+        ],
+        **links,
     )
 
 
@@ -139,3 +148,39 @@ def test_extra_and_repeated_entries_are_refused() -> None:
 
     assert any("has 2 entries" in problem for problem in problems)
     assert any("not one of the blocking items" in problem for problem in problems)
+
+
+def test_an_assignment_to_a_unit_the_card_never_touched_is_refused() -> None:
+    """A copied id that lands on the wrong unit, as in a real November run."""
+    problems = check_plan(orphan_month(), {"entries": [assign(str(A102.id))]})
+
+    assert problems == [
+        (
+            "entries[0]: nothing in the data ties card 04A1 to A-102: no "
+            "registration and no other session of the card on that unit. Check the "
+            "unit_id, or hand the item back."
+        )
+    ]
+
+
+def test_an_earlier_session_of_the_card_on_the_unit_is_enough() -> None:
+    earlier = PastSession(
+        period="2026-04",
+        started_at=NIGHT - timedelta(days=30),
+        energy_kwh=Decimal(9),
+        unit_id=A102.id,
+        card_id="04A1",
+        assignment_origin="manual",
+    )
+    month = orphan_month(cards=(), history=(earlier,))
+
+    assert check_plan(month, {"entries": [assign(str(A102.id))]}) == []
+
+
+def test_the_charger_serial_ties_no_card_to_any_unit() -> None:
+    month = orphan_month(card="SERIAL-1")
+    month = replace(month, charger_serials=("SERIAL-1",))
+
+    problems = check_plan(month, {"entries": [assign(str(A101.id))]})
+
+    assert "nothing in the data ties card SERIAL-1 to A-101" in problems[0]

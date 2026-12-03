@@ -33,6 +33,25 @@ def _overlap_partner(world: ClosingWorld, finding_id: str | None) -> str | None:
     return finding.evidence.get("previous_session") if finding else None
 
 
+def _card_links(world: ClosingWorld, card_id: str | None, unit_id: UUID) -> bool:
+    """Whether anything in the data ties this card to this unit.
+
+    A registry entry for the card on the unit, or another session that carried
+    the card and ended up on the unit, in this month or an earlier one. The
+    charger's own serial ties nobody to anything.
+    """
+    if not card_id or card_id in world.charger_serials:
+        return False
+    if any(c.card_id == card_id and c.unit_id == unit_id for c in world.cards):
+        return True
+    if any(p.card_id == card_id and p.unit_id == unit_id for p in world.history):
+        return True
+    return any(
+        s.card_id == card_id and s.unit_id == unit_id and s.status != "discarded"
+        for s in world.sessions
+    )
+
+
 def check_plan(world: ClosingWorld, plan: Any) -> list[str]:
     """Why this plan may not be shown. Empty when it may."""
     if not isinstance(plan, dict) or not isinstance(plan.get("entries"), list):
@@ -98,9 +117,19 @@ def check_plan(world: ClosingWorld, plan: Any) -> list[str]:
             problems.append(f"{where} is a proposal but carries a hand-back reason.")
         target = entry.get("target_session_id") or entry.get("session_id")
         if action == "assign_unit":
-            if world.unit(_uuid(entry.get("unit_id"))) is None:
+            unit = world.unit(_uuid(entry.get("unit_id")))
+            session = world.session(_uuid(item["session_id"]))
+            if unit is None:
                 problems.append(
                     f"{where}: assign_unit needs the unit_id of one of the month's units."
+                )
+            elif session is not None and not _card_links(
+                world, session.card_id, unit.id
+            ):
+                problems.append(
+                    f"{where}: nothing in the data ties card {session.card_id or '(none)'} "
+                    f"to {unit.code}: no registration and no other session of the card "
+                    "on that unit. Check the unit_id, or hand the item back."
                 )
             if target != item["session_id"]:
                 problems.append(
