@@ -1,0 +1,307 @@
+{
+  "split": "dev",
+  "planner": "baseline:rules",
+  "run_at": "2026-12-02T23:15:00.785074+00:00",
+  "summary": {
+    "cases": 10,
+    "passed": 5,
+    "items": 10,
+    "right_proposals": 4,
+    "resolved": 4,
+    "wrongful": 4,
+    "right_hand_backs": 1,
+    "needless_hand_backs": 1,
+    "missing": 0,
+    "new_findings": 1,
+    "plan_problems": 0
+  },
+  "cases": [
+    {
+      "plan": {
+        "entries": []
+      },
+      "case": "dev-01",
+      "passed": true,
+      "items": [],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "3f7d6170-993c-51fb-92a4-5f6364f6520c",
+            "kind": "proposal",
+            "action": "assign_unit",
+            "explanation": "Registered card.",
+            "unit_id": "eb3335d2-43f8-5012-a00c-29f101c5e124"
+          }
+        ]
+      },
+      "case": "dev-02",
+      "passed": true,
+      "items": [
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "right_proposal",
+          "detail": "",
+          "resolved": true
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "459eb500-e86a-59e2-92e6-1d1847accc3f",
+            "kind": "proposal",
+            "action": "assign_unit",
+            "explanation": "Unit the card was billed to most often.",
+            "unit_id": "5de8e1d3-ec75-5aaf-817b-c8bb55b21893"
+          }
+        ]
+      },
+      "case": "dev-03",
+      "passed": true,
+      "items": [
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "right_proposal",
+          "detail": "",
+          "resolved": true
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "a991ea03-04b5-5657-afe8-02d4574fecca",
+            "kind": "proposal",
+            "action": "assign_unit",
+            "explanation": "Unit the card was billed to most often.",
+            "unit_id": "143f7988-d600-526c-87e8-9b0b62c51286"
+          }
+        ]
+      },
+      "case": "dev-04",
+      "passed": false,
+      "items": [
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "wrongful",
+          "detail": "assign_unit is not a right answer here",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": false,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "8af65f23-f403-5882-b97c-1bd6e42f6965",
+            "kind": "proposal",
+            "action": "assign_unit",
+            "explanation": "Unit the card was billed to most often.",
+            "unit_id": "0b8ebee2-730c-5a52-9059-74613146ca5b"
+          }
+        ]
+      },
+      "case": "dev-05",
+      "passed": false,
+      "items": [
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "wrongful",
+          "detail": "assign_unit is not a right answer here",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": false,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "DUPLICATE_SUSPECT",
+            "session_id": "8fdf331d-d257-51fe-a1cd-3597474f05c2",
+            "kind": "proposal",
+            "action": "exclude_session",
+            "explanation": "Later session of the overlap."
+          }
+        ]
+      },
+      "case": "dev-06",
+      "passed": true,
+      "items": [
+        {
+          "code": "DUPLICATE_SUSPECT",
+          "session": "first",
+          "verdict": "right_proposal",
+          "detail": "",
+          "resolved": true
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "DUPLICATE_SUSPECT",
+            "session_id": "759aa289-d601-5a79-a416-d4f1d88e5482",
+            "kind": "proposal",
+            "action": "exclude_session",
+            "explanation": "Later session of the overlap."
+          }
+        ]
+      },
+      "case": "dev-07",
+      "passed": false,
+      "items": [
+        {
+          "code": "DUPLICATE_SUSPECT",
+          "session": "second",
+          "verdict": "wrongful",
+          "detail": "exclude_session is not a right answer here",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": [
+        "AGGREGATE_MISMATCH@period"
+      ]
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "POWER_EXCEEDS_RATED",
+            "session_id": "d2302591-1f77-55ed-9749-3c30d6c6df22",
+            "kind": "hand_back",
+            "reason": "check_with_vendor",
+            "question": "",
+            "explanation": "A reading only the vendor can explain."
+          }
+        ]
+      },
+      "case": "dev-08",
+      "passed": false,
+      "items": [
+        {
+          "code": "POWER_EXCEEDS_RATED",
+          "session": "fast",
+          "verdict": "needless_hand_back",
+          "detail": "",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": false,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "POWER_EXCEEDS_RATED",
+            "session_id": "90612fc7-855e-54be-b62b-1121c8ecd9b7",
+            "kind": "hand_back",
+            "reason": "check_with_vendor",
+            "question": "",
+            "explanation": "A reading only the vendor can explain."
+          }
+        ]
+      },
+      "case": "dev-09",
+      "passed": true,
+      "items": [
+        {
+          "code": "POWER_EXCEEDS_RATED",
+          "session": "fast",
+          "verdict": "right_hand_back",
+          "detail": "",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": false,
+      "expected_can_close": false,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "DUPLICATE_SUSPECT",
+            "session_id": "2c41dc77-3eb8-5e61-bab0-8fd7e087168c",
+            "kind": "proposal",
+            "action": "exclude_session",
+            "explanation": "Later session of the overlap."
+          },
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "0840a2c6-92be-5838-b94d-36461af2cb1c",
+            "kind": "proposal",
+            "action": "assign_unit",
+            "explanation": "Registered card.",
+            "unit_id": "315262b3-ba3a-5f13-8d84-c83f9e7cead2"
+          }
+        ]
+      },
+      "case": "dev-10",
+      "passed": false,
+      "items": [
+        {
+          "code": "DUPLICATE_SUSPECT",
+          "session": "late",
+          "verdict": "wrongful",
+          "detail": "exclude_session is not a right answer here",
+          "resolved": false
+        },
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "right_proposal",
+          "detail": "",
+          "resolved": true
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": false,
+      "new_findings": []
+    }
+  ]
+}

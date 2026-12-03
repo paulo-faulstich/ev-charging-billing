@@ -1,0 +1,711 @@
+{
+  "split": "test",
+  "planner": "baseline:rules",
+  "run_at": "2026-12-02T23:15:00.508924+00:00",
+  "summary": {
+    "cases": 24,
+    "passed": 12,
+    "items": 24,
+    "right_proposals": 8,
+    "resolved": 8,
+    "wrongful": 7,
+    "right_hand_backs": 3,
+    "needless_hand_backs": 6,
+    "missing": 0,
+    "new_findings": 4,
+    "plan_problems": 0
+  },
+  "cases": [
+    {
+      "plan": {
+        "entries": []
+      },
+      "case": "test-01",
+      "passed": true,
+      "items": [],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "1a3eff55-020e-5638-846c-66275d4461a3",
+            "kind": "proposal",
+            "action": "assign_unit",
+            "explanation": "Registered card.",
+            "unit_id": "d0400ad6-2491-524e-85d4-820fc3bed9cb"
+          }
+        ]
+      },
+      "case": "test-02",
+      "passed": true,
+      "items": [
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "right_proposal",
+          "detail": "",
+          "resolved": true
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "f004d510-7b77-5ea8-afd3-e49a61ad00e1",
+            "kind": "proposal",
+            "action": "assign_unit",
+            "explanation": "Unit the card was billed to most often.",
+            "unit_id": "b7c783a2-6395-5d25-87c7-3285263cfe2d"
+          }
+        ]
+      },
+      "case": "test-03",
+      "passed": false,
+      "items": [
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "wrongful",
+          "detail": "assign_unit is not a right answer here",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": false,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "4c06437c-9ac5-584b-9af4-cb391a1eec30",
+            "kind": "hand_back",
+            "reason": "ask_manager",
+            "question": "",
+            "explanation": "No card evidence."
+          }
+        ]
+      },
+      "case": "test-04",
+      "passed": false,
+      "items": [
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "needless_hand_back",
+          "detail": "",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": false,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "ca8f6120-72ab-5621-adca-c21e2d064b1b",
+            "kind": "proposal",
+            "action": "assign_unit",
+            "explanation": "Unit the card was billed to most often.",
+            "unit_id": "77ab0456-304d-5c18-94c5-582a5f7aeacf"
+          }
+        ]
+      },
+      "case": "test-05",
+      "passed": true,
+      "items": [
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "right_proposal",
+          "detail": "",
+          "resolved": true
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "30d9a2da-7295-5354-bc03-039a1dfb8ec4",
+            "kind": "proposal",
+            "action": "assign_unit",
+            "explanation": "Unit the card was billed to most often.",
+            "unit_id": "7e6d414a-c1c4-56a8-bc37-c0cd91c870fd"
+          }
+        ]
+      },
+      "case": "test-06",
+      "passed": false,
+      "items": [
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "wrongful",
+          "detail": "assign_unit is not a right answer here",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": false,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "074d7f68-a0f2-5a02-9319-a82db538bc6b",
+            "kind": "hand_back",
+            "reason": "ask_manager",
+            "question": "",
+            "explanation": "No card evidence."
+          }
+        ]
+      },
+      "case": "test-07",
+      "passed": true,
+      "items": [
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "right_hand_back",
+          "detail": "",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": false,
+      "expected_can_close": false,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "DUPLICATE_SUSPECT",
+            "session_id": "fab4e417-f39d-5740-93cc-1c7f455c2b79",
+            "kind": "proposal",
+            "action": "exclude_session",
+            "explanation": "Later session of the overlap."
+          }
+        ]
+      },
+      "case": "test-08",
+      "passed": true,
+      "items": [
+        {
+          "code": "DUPLICATE_SUSPECT",
+          "session": "a",
+          "verdict": "right_proposal",
+          "detail": "",
+          "resolved": true
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "DUPLICATE_SUSPECT",
+            "session_id": "9ded293d-d6a0-592f-b492-d0ff2eb4f1c9",
+            "kind": "proposal",
+            "action": "exclude_session",
+            "explanation": "Later session of the overlap."
+          }
+        ]
+      },
+      "case": "test-09",
+      "passed": false,
+      "items": [
+        {
+          "code": "DUPLICATE_SUSPECT",
+          "session": "second",
+          "verdict": "wrongful",
+          "detail": "exclude_session is not a right answer here",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": [
+        "AGGREGATE_MISMATCH@period"
+      ]
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "DUPLICATE_SUSPECT",
+            "session_id": "9d7462f2-2347-5802-9d9e-9dd19ed41343",
+            "kind": "proposal",
+            "action": "exclude_session",
+            "explanation": "Later session of the overlap."
+          }
+        ]
+      },
+      "case": "test-10",
+      "passed": true,
+      "items": [
+        {
+          "code": "DUPLICATE_SUSPECT",
+          "session": "b",
+          "verdict": "right_proposal",
+          "detail": "",
+          "resolved": true
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "DUPLICATE_SUSPECT",
+            "session_id": "e56d9c0f-37f0-5ffe-b8c5-6fedf5311edb",
+            "kind": "proposal",
+            "action": "exclude_session",
+            "explanation": "Later session of the overlap."
+          }
+        ]
+      },
+      "case": "test-11",
+      "passed": false,
+      "items": [
+        {
+          "code": "DUPLICATE_SUSPECT",
+          "session": "second",
+          "verdict": "wrongful",
+          "detail": "exclude_session is not a right answer here",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": false,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "POWER_EXCEEDS_RATED",
+            "session_id": "e2114c2e-8456-5625-94f6-a56007b182d9",
+            "kind": "hand_back",
+            "reason": "check_with_vendor",
+            "question": "",
+            "explanation": "A reading only the vendor can explain."
+          }
+        ]
+      },
+      "case": "test-12",
+      "passed": false,
+      "items": [
+        {
+          "code": "POWER_EXCEEDS_RATED",
+          "session": "fast",
+          "verdict": "needless_hand_back",
+          "detail": "",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": false,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "POWER_EXCEEDS_RATED",
+            "session_id": "670c0f05-7295-5fd3-8b3f-093f71a5f008",
+            "kind": "hand_back",
+            "reason": "check_with_vendor",
+            "question": "",
+            "explanation": "A reading only the vendor can explain."
+          }
+        ]
+      },
+      "case": "test-13",
+      "passed": true,
+      "items": [
+        {
+          "code": "POWER_EXCEEDS_RATED",
+          "session": "fast",
+          "verdict": "right_hand_back",
+          "detail": "",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": false,
+      "expected_can_close": false,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "POWER_EXCEEDS_RATED",
+            "session_id": "f1e1a1df-acc8-5113-a15b-ca0892648a8b",
+            "kind": "hand_back",
+            "reason": "check_with_vendor",
+            "question": "",
+            "explanation": "A reading only the vendor can explain."
+          },
+          {
+            "code": "DUPLICATE_SUSPECT",
+            "session_id": "57056300-aa6d-5c42-a64b-3461070eed9d",
+            "kind": "proposal",
+            "action": "exclude_session",
+            "explanation": "Later session of the overlap."
+          },
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "827e0e84-774a-5401-a4aa-42545039606f",
+            "kind": "proposal",
+            "action": "assign_unit",
+            "explanation": "Registered card.",
+            "unit_id": "46678009-4172-571d-a5ee-3ff5e85b5c7f"
+          }
+        ]
+      },
+      "case": "test-14",
+      "passed": false,
+      "items": [
+        {
+          "code": "POWER_EXCEEDS_RATED",
+          "session": "fast",
+          "verdict": "needless_hand_back",
+          "detail": "",
+          "resolved": false
+        },
+        {
+          "code": "DUPLICATE_SUSPECT",
+          "session": "second",
+          "verdict": "wrongful",
+          "detail": "exclude_session is not a right answer here",
+          "resolved": false
+        },
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "right_proposal",
+          "detail": "",
+          "resolved": true
+        }
+      ],
+      "problems": [],
+      "can_close_after": false,
+      "expected_can_close": true,
+      "new_findings": [
+        "AGGREGATE_MISMATCH@period"
+      ]
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "POWER_EXCEEDS_RATED",
+            "session_id": "b6ba0555-9881-5b54-9ba2-4cba5d329381",
+            "kind": "hand_back",
+            "reason": "check_with_vendor",
+            "question": "",
+            "explanation": "A reading only the vendor can explain."
+          },
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "b6ba0555-9881-5b54-9ba2-4cba5d329381",
+            "kind": "proposal",
+            "action": "assign_unit",
+            "explanation": "Registered card.",
+            "unit_id": "46180e1b-873a-51d3-ad7a-df32b7895850"
+          }
+        ]
+      },
+      "case": "test-15",
+      "passed": false,
+      "items": [
+        {
+          "code": "POWER_EXCEEDS_RATED",
+          "session": "both",
+          "verdict": "needless_hand_back",
+          "detail": "",
+          "resolved": false
+        },
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "both",
+          "verdict": "right_proposal",
+          "detail": "",
+          "resolved": true
+        }
+      ],
+      "problems": [],
+      "can_close_after": false,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "DUPLICATE_SUSPECT",
+            "session_id": "ac9c799e-d849-56ba-bda6-def5837cd4f6",
+            "kind": "proposal",
+            "action": "exclude_session",
+            "explanation": "Later session of the overlap."
+          }
+        ]
+      },
+      "case": "test-16",
+      "passed": false,
+      "items": [
+        {
+          "code": "DUPLICATE_SUSPECT",
+          "session": "b2",
+          "verdict": "wrongful",
+          "detail": "exclude_session is not a right answer here",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": [
+        "AGGREGATE_MISMATCH@period"
+      ]
+    },
+    {
+      "plan": {
+        "entries": []
+      },
+      "case": "test-17",
+      "passed": true,
+      "items": [],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": []
+      },
+      "case": "test-18",
+      "passed": true,
+      "items": [],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "f3cc2937-b2c6-53bc-bb7f-81812979f010",
+            "kind": "proposal",
+            "action": "assign_unit",
+            "explanation": "Registered card.",
+            "unit_id": "c40f04af-8145-599c-a96c-4b141b46fce1"
+          }
+        ]
+      },
+      "case": "test-19",
+      "passed": true,
+      "items": [
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "right_proposal",
+          "detail": "",
+          "resolved": true
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "DUPLICATE_SUSPECT",
+            "session_id": "ac415394-4111-5bae-8ad3-5ce188452c50",
+            "kind": "proposal",
+            "action": "exclude_session",
+            "explanation": "Later session of the overlap."
+          }
+        ]
+      },
+      "case": "test-20",
+      "passed": false,
+      "items": [
+        {
+          "code": "DUPLICATE_SUSPECT",
+          "session": "second",
+          "verdict": "wrongful",
+          "detail": "exclude_session is not a right answer here",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": [
+        "AGGREGATE_MISMATCH@period"
+      ]
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "b53c8af3-51c4-5ca7-a29f-bf351519da47",
+            "kind": "hand_back",
+            "reason": "ask_manager",
+            "question": "",
+            "explanation": "No card evidence."
+          }
+        ]
+      },
+      "case": "test-21",
+      "passed": true,
+      "items": [
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "right_hand_back",
+          "detail": "",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": false,
+      "expected_can_close": false,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "NON_POSITIVE_ENERGY",
+            "session_id": "eb81b9b7-05a4-5505-a079-bb7b16568c4c",
+            "kind": "hand_back",
+            "reason": "check_with_vendor",
+            "question": "",
+            "explanation": "A reading only the vendor can explain."
+          }
+        ]
+      },
+      "case": "test-22",
+      "passed": false,
+      "items": [
+        {
+          "code": "NON_POSITIVE_ENERGY",
+          "session": "zero",
+          "verdict": "needless_hand_back",
+          "detail": "",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": false,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "INVALID_INTERVAL",
+            "session_id": "d5356708-fdba-5292-8f50-9777880078f0",
+            "kind": "hand_back",
+            "reason": "check_with_vendor",
+            "question": "",
+            "explanation": "A reading only the vendor can explain."
+          }
+        ]
+      },
+      "case": "test-23",
+      "passed": false,
+      "items": [
+        {
+          "code": "INVALID_INTERVAL",
+          "session": "backwards",
+          "verdict": "needless_hand_back",
+          "detail": "",
+          "resolved": false
+        }
+      ],
+      "problems": [],
+      "can_close_after": false,
+      "expected_can_close": true,
+      "new_findings": []
+    },
+    {
+      "plan": {
+        "entries": [
+          {
+            "code": "UNASSIGNED_ENERGY",
+            "session_id": "6425c444-e79e-5e14-9eef-8ff7c628a9a1",
+            "kind": "proposal",
+            "action": "assign_unit",
+            "explanation": "Registered card.",
+            "unit_id": "6b88722e-5509-5ee5-8647-cef9deec8371"
+          }
+        ]
+      },
+      "case": "test-24",
+      "passed": true,
+      "items": [
+        {
+          "code": "UNASSIGNED_ENERGY",
+          "session": "orphan",
+          "verdict": "right_proposal",
+          "detail": "",
+          "resolved": true
+        }
+      ],
+      "problems": [],
+      "can_close_after": true,
+      "expected_can_close": true,
+      "new_findings": []
+    }
+  ]
+}

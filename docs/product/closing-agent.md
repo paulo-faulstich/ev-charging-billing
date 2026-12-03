@@ -274,6 +274,10 @@ exhausts its budget; a closed period.
    away. A card id equal to the charger's serial is reported as identifying
    nobody.
 3. The evaluation harness, both case files and both baselines. No model call yet.
+   Done (`apps/api/evals/closing_agent`). Test has 24 cases, written before any
+   prompt. Baselines: `rules` passes 5/10 dev and 12/24 test with 4 and 7
+   wrongful actions; `nothing` passes 5/10 and 9/24 with none. The model has
+   to pass more cases than `rules` with no wrongful action.
 4. Prompt `agent-v1` and the loop: Messages API tool use, no framework.
 5. Gate, runs and proposals in the database, approval on the Closing screen.
 6. Held-out run, results document, README, video, site.
