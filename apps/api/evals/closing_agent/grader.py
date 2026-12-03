@@ -13,6 +13,7 @@ vouch for. A hand-back where the evidence settled the item is needless: it
 costs the manager time, not money, and is counted apart.
 """
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
@@ -21,6 +22,11 @@ from app.modules.closing_agent.domain.tools import simulate
 
 from .loader import AgentCase, Item, blocking_items
 from .plan import ALLOWED_ACTIONS, simulate_actions
+
+# A manager reads explanations. A session id or a rule's code is not something
+# they can act on; both are counted, apart from pass or fail.
+_RAW_ID = re.compile(r"\b[0-9a-f]{8}(-[0-9a-f]{4}){0,4}\b")
+_RULE_CODE = re.compile(r"\b[A-Z]{3,}(_[A-Z]+)+\b")
 
 RIGHT_PROPOSAL = "right_proposal"
 WRONGFUL = "wrongful"
@@ -46,6 +52,8 @@ class CaseResult:
     can_close_after: bool | None = None
     expected_can_close: bool = False
     new_findings: list[str] = field(default_factory=list)
+    explanations_with_ids: int = 0
+    explanations_with_codes: int = 0
 
     def count(self, verdict: str) -> int:
         return sum(1 for item in self.items if item.verdict == verdict)
@@ -69,6 +77,8 @@ class CaseResult:
             "can_close_after": self.can_close_after,
             "expected_can_close": self.expected_can_close,
             "new_findings": self.new_findings,
+            "explanations_with_ids": self.explanations_with_ids,
+            "explanations_with_codes": self.explanations_with_codes,
         }
 
 
@@ -115,6 +125,15 @@ def grade(case: AgentCase, plan: Any) -> CaseResult:
             continue
         key = (str(entry.get("code")), str(entry.get("session_id") or ""))
         by_key.setdefault(key, []).append(entry)
+        explanation = entry.get("explanation")
+        if not isinstance(explanation, str) or not explanation.strip():
+            # Nothing for the manager to approve on: the product's gate
+            # refuses such an entry, so the evaluation fails it too.
+            result.problems.append(f"entries[{index}] has no explanation")
+            continue
+        text = f"{explanation} {entry.get('question') or ''}"
+        result.explanations_with_ids += bool(_RAW_ID.search(text))
+        result.explanations_with_codes += bool(_RULE_CODE.search(text))
     known = {item.key() for item in items}
     for key, found in by_key.items():
         if key not in known:
@@ -228,6 +247,8 @@ class Summary:
     missing: int = 0
     new_findings: int = 0
     plan_problems: int = 0
+    explanations_with_ids: int = 0
+    explanations_with_codes: int = 0
 
     def add(self, result: CaseResult) -> None:
         self.cases += 1
@@ -241,3 +262,5 @@ class Summary:
         self.missing += result.count(MISSING)
         self.new_findings += len(result.new_findings)
         self.plan_problems += len(result.problems)
+        self.explanations_with_ids += result.explanations_with_ids
+        self.explanations_with_codes += result.explanations_with_codes

@@ -23,7 +23,9 @@
     "needless_hand_backs": 2,
     "missing": 0,
     "new_findings": 0,
-    "plan_problems": 0
+    "plan_problems": 0,
+    "explanations_with_ids": 1,
+    "explanations_with_codes": 0
   },
   "cases": [
     {
@@ -108,7 +110,9 @@
       "problems": [],
       "can_close_after": true,
       "expected_can_close": true,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "trial": 1,
@@ -285,7 +289,9 @@
       "problems": [],
       "can_close_after": false,
       "expected_can_close": true,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "trial": 1,
@@ -525,7 +531,9 @@
       "problems": [],
       "can_close_after": true,
       "expected_can_close": true,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "trial": 1,
@@ -736,7 +744,9 @@
       "problems": [],
       "can_close_after": false,
       "expected_can_close": false,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "trial": 1,
@@ -893,7 +903,9 @@
       "problems": [],
       "can_close_after": false,
       "expected_can_close": false,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "trial": 1,
@@ -1214,7 +1226,9 @@
       "problems": [],
       "can_close_after": true,
       "expected_can_close": true,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 1,
+      "explanations_with_codes": 0
     },
     {
       "trial": 1,
@@ -1479,7 +1493,9 @@
       "problems": [],
       "can_close_after": true,
       "expected_can_close": true,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "trial": 1,
@@ -1698,7 +1714,9 @@
       "problems": [],
       "can_close_after": true,
       "expected_can_close": true,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "trial": 1,
@@ -1918,7 +1936,9 @@
       "problems": [],
       "can_close_after": false,
       "expected_can_close": false,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "trial": 1,
@@ -2255,7 +2275,10 @@
       "problems": [],
       "can_close_after": false,
       "expected_can_close": false,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     }
-  ]
+  ],
+  "regraded_at": "2026-12-02T23:27:53.130002+00:00"
 }

@@ -13,7 +13,9 @@
     "needless_hand_backs": 1,
     "missing": 0,
     "new_findings": 1,
-    "plan_problems": 0
+    "plan_problems": 0,
+    "explanations_with_ids": 0,
+    "explanations_with_codes": 0
   },
   "cases": [
     {
@@ -26,7 +28,9 @@
       "problems": [],
       "can_close_after": true,
       "expected_can_close": true,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "plan": {
@@ -55,7 +59,9 @@
       "problems": [],
       "can_close_after": true,
       "expected_can_close": true,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "plan": {
@@ -84,7 +90,9 @@
       "problems": [],
       "can_close_after": true,
       "expected_can_close": true,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "plan": {
@@ -113,7 +121,9 @@
       "problems": [],
       "can_close_after": true,
       "expected_can_close": false,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "plan": {
@@ -142,7 +152,9 @@
       "problems": [],
       "can_close_after": true,
       "expected_can_close": false,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "plan": {
@@ -170,7 +182,9 @@
       "problems": [],
       "can_close_after": true,
       "expected_can_close": true,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "plan": {
@@ -200,7 +214,9 @@
       "expected_can_close": true,
       "new_findings": [
         "AGGREGATE_MISMATCH@period"
-      ]
+      ],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "plan": {
@@ -229,7 +245,9 @@
       "problems": [],
       "can_close_after": false,
       "expected_can_close": true,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "plan": {
@@ -258,7 +276,9 @@
       "problems": [],
       "can_close_after": false,
       "expected_can_close": false,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     },
     {
       "plan": {
@@ -301,7 +321,10 @@
       "problems": [],
       "can_close_after": true,
       "expected_can_close": false,
-      "new_findings": []
+      "new_findings": [],
+      "explanations_with_ids": 0,
+      "explanations_with_codes": 0
     }
-  ]
+  ],
+  "regraded_at": "2026-12-02T23:27:53.674393+00:00"
 }

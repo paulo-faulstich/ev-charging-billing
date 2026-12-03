@@ -213,3 +213,31 @@ def test_the_baselines_score_what_they_are_meant_to() -> None:
 
     assert (floor.passed, floor.wrongful, floor.right_proposals) == (5, 0, 0)
     assert (bar.passed, bar.wrongful, bar.right_proposals) == (5, 4, 4)
+
+
+def test_an_entry_without_an_explanation_fails_the_case() -> None:
+    case = next(case for case in DEV if case.id == "dev-09")
+    entry = hand_back(
+        "POWER_EXCEEDS_RATED", str(case.session_ids["fast"]), "check_with_vendor", ""
+    )
+
+    result = grade(case, {"entries": [entry]})
+
+    assert result.problems == ["entries[0] has no explanation"]
+    assert not result.passed
+
+
+def test_ids_and_rule_codes_in_explanations_are_counted_not_failed() -> None:
+    case = next(case for case in DEV if case.id == "dev-09")
+    session = str(case.session_ids["fast"])
+    entry = hand_back(
+        "POWER_EXCEEDS_RATED",
+        session,
+        "check_with_vendor",
+        f"POWER_EXCEEDS_RATED on {session[:8]}: ask the vendor.",
+    )
+
+    result = grade(case, {"entries": [entry]})
+
+    assert result.passed
+    assert (result.explanations_with_ids, result.explanations_with_codes) == (1, 1)

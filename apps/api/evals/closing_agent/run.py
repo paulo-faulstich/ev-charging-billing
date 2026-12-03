@@ -6,6 +6,8 @@
     uv run python -m evals.closing_agent.run --split dev --model claude-sonnet-5-5 --trials 3
 
 The test split runs only with `--held-out`, once per released prompt version.
+A grader change is applied to saved runs with `--regrade FILE`, never by
+sampling the model again.
 Every model run records the prompt version and its hash, each case's full
 transcript of tool calls, tokens, cost and latency.
 """
@@ -50,17 +52,43 @@ def _percentile(values: list[float], share: float) -> float:
     return ordered[min(len(ordered) - 1, int(round(share * (len(ordered) - 1))))]
 
 
+def regrade(path: Path) -> None:
+    """Grade saved plans again with the current grader. No model is called."""
+    target = path if path.is_absolute() or path.exists() else RESULTS / path
+    saved = json.loads(target.read_text("utf-8"))
+    cases = {case.id: case for case in load_cases(saved["split"])}
+    summary = Summary()
+    for record in saved["cases"]:
+        plan = record["run"]["plan"] if "run" in record else record.get("plan")
+        result = grade(cases[record["case"]], plan)
+        summary.add(result)
+        record.update(result.to_json())
+    saved["summary"] = vars(summary)
+    saved["regraded_at"] = datetime.now(UTC).isoformat()
+    target.write_text(json.dumps(saved, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"{target.name}: {summary.passed}/{summary.cases} passed, "
+        f"{summary.wrongful} wrongful, {summary.plan_problems} plan problems, "
+        f"{summary.explanations_with_ids} explanations with ids, "
+        f"{summary.explanations_with_codes} with rule codes"
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", choices=["dev", "test"], default="dev")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--baseline", choices=sorted(BASELINES))
     group.add_argument("--model")
+    group.add_argument("--regrade", type=Path, help="re-grade a saved results file")
     parser.add_argument("--trials", type=int, default=1)
     parser.add_argument("--prompt", default=PROMPT_VERSION)
     parser.add_argument("--case", help="run one case only, by id")
     parser.add_argument("--held-out", action="store_true")
     args = parser.parse_args()
+    if args.regrade:
+        regrade(args.regrade)
+        return
     if args.split == "test" and not args.held_out:
         parser.error("the test split runs only with --held-out")
 

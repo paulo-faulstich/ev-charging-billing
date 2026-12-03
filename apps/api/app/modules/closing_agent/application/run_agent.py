@@ -44,6 +44,8 @@ SUBMIT_TOOL: dict[str, Any] = {
         "every proposal waits for the manager's approval."
     ),
     "input_schema": PLAN_SCHEMA,
+    # The API holds the plan to its schema, required fields included.
+    "strict": True,
 }
 
 
