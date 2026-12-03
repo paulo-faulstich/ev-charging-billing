@@ -278,6 +278,10 @@ exhausts its budget; a closed period.
    prompt. Baselines: `rules` passes 5/10 dev and 12/24 test with 4 and 7
    wrongful actions; `nothing` passes 5/10 and 9/24 with none. The model has
    to pass more cases than `rules` with no wrongful action.
-4. Prompt `agent-v1` and the loop: Messages API tool use, no framework.
+4. Prompt `agent-v1` and the loop: Messages API tool use, no framework. Code
+   done: the loop lists the blocking items in the first message (the server
+   decides what to resolve; the model decides how), offers the six tools plus
+   `submit_plan`, and after 12 tool calls offers only `submit_plan`. A run that
+   still ends without a plan has none. Iterated on dev only.
 5. Gate, runs and proposals in the database, approval on the Closing screen.
 6. Held-out run, results document, README, video, site.
