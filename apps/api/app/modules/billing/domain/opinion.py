@@ -20,12 +20,14 @@ month must be told "not enough history to judge", never given a fabricated
 number that looks like knowledge.
 """
 
+import json
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 from hashlib import sha256
 from statistics import median
+from typing import Any
 from uuid import UUID
 
 ALGORITHM_VERSION = "closing-opinion/1.0.0"
@@ -490,3 +492,19 @@ class PersistedFinding:
     resolved_at: datetime | None
     resolved_by_name: str | None
     resolution_note: str | None
+
+
+def finding_identity(
+    code: str, session_id: UUID | None, evidence: dict[str, Any]
+) -> tuple[str, str, str]:
+    """What makes two findings the same finding, across runs of the opinion.
+
+    Same rule, same session, identical evidence. A decision recorded on one
+    holds for the other; if any number in the evidence moved, the manager
+    decided on something else and must decide again.
+    """
+    return (
+        code,
+        str(session_id or ""),
+        json.dumps({key: str(value) for key, value in evidence.items()}, sort_keys=True),
+    )

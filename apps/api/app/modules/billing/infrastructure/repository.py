@@ -1,4 +1,3 @@
-import json
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
@@ -32,6 +31,7 @@ from app.modules.billing.domain.opinion import (
     OpinionDataset,
     OpinionSession,
     PersistedFinding,
+    finding_identity,
 )
 from app.modules.billing.domain.period import (
     BillingPeriodView,
@@ -431,7 +431,7 @@ class SqlAlchemyBillingRepository:
                 .scalars()
                 .all()
             )
-            carried = {_finding_identity(
+            carried = {finding_identity(
                 item.code, item.charging_session_id, item.evidence
             ): item for item in decided}
 
@@ -455,7 +455,7 @@ class SqlAlchemyBillingRepository:
 
         for finding in opinion.findings:
             earlier = carried.get(
-                _finding_identity(
+                finding_identity(
                     finding.code, finding.charging_session_id, finding.evidence
                 )
             )
@@ -1297,13 +1297,3 @@ class SqlAlchemyBillingRepository:
         )
         await self.session.commit()
 
-
-def _finding_identity(
-    code: str, session_id: UUID | None, evidence: dict[str, Any]
-) -> tuple[str, str, str]:
-    """What makes two findings the same finding, across runs of the opinion."""
-    return (
-        code,
-        str(session_id or ""),
-        json.dumps({key: str(value) for key, value in evidence.items()}, sort_keys=True),
-    )

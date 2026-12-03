@@ -44,6 +44,10 @@ Six tools, all read-only. None returns a tariff or an amount of money.
 | `get_unit_history` | A unit's sessions in earlier periods: count, median kWh, usual hours |
 | `simulate` | The findings and readiness the deterministic engine would produce if a list of actions were applied. Runs on a copy. Writes nothing |
 
+The export row is limited to the columns of the charger's export format. A
+demonstration file can add columns that describe its own scenario; the agent
+never sees them.
+
 Unit labels, card labels, decision notes and export rows are text typed by people. The agent
 treats them as data. An instruction inside one of them is not followed, and the test set plants
 some.
@@ -262,7 +266,13 @@ exhausts its budget; a closed period.
    (excluded rows and restore). Two fixes came with it: readiness reads only
    the latest opinion, and a decision on a finding that did not change carries
    over when the rules run again.
-2. The six tools behind a port, and `simulate`.
+2. The six tools behind a port, and `simulate`. Done: the tools are pure
+   functions of a `ClosingWorld` snapshot (`app/modules/closing_agent`), read
+   from the database in the product and from a case file in the evaluation, so
+   both meet the same tools. The export row is cut to the charger format's own
+   columns, because a demonstration file can carry notes that give the answer
+   away. A card id equal to the charger's serial is reported as identifying
+   nobody.
 3. The evaluation harness, both case files and both baselines. No model call yet.
 4. Prompt `agent-v1` and the loop: Messages API tool use, no framework.
 5. Gate, runs and proposals in the database, approval on the Closing screen.
