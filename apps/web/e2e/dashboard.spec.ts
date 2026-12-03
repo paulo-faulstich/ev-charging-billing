@@ -18,6 +18,9 @@ const unknownSessions: { items: SessionResponse[] } = {
       unitName: null,
       residentName: null,
       assignmentOrigin: null,
+      excludedAt: null,
+      excludedByName: null,
+      exclusionReason: null,
     },
     {
       id: "90000000-0000-0000-0000-000000000002",
@@ -34,6 +37,9 @@ const unknownSessions: { items: SessionResponse[] } = {
       unitName: null,
       residentName: null,
       assignmentOrigin: null,
+      excludedAt: null,
+      excludedByName: null,
+      exclusionReason: null,
     },
   ],
 };
@@ -193,6 +199,9 @@ test("groups assigned costs by condominium unit, never charger identity", async 
       unitName: "Unit A-101",
       residentName: "Ana Oliveira",
       assignmentOrigin: null,
+      excludedAt: null,
+      excludedByName: null,
+      exclusionReason: null,
     },
     unknownSessions.items[1],
   ]);

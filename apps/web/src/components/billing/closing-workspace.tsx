@@ -43,6 +43,9 @@ type Loaded = {
 export function ClosingWorkspace({ accessToken }: { accessToken: string }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
+  // Bumped when the closing changes a session, so consumption by unit and the
+  // session list the closing reads stop counting what was excluded.
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -84,7 +87,7 @@ export function ClosingWorkspace({ accessToken }: { accessToken: string }) {
     return () => {
       ignore = true;
     };
-  }, [accessToken]);
+  }, [accessToken, version]);
 
   return (
     <div className="closing-workspace">
@@ -113,6 +116,7 @@ export function ClosingWorkspace({ accessToken }: { accessToken: string }) {
             periodValue={loaded.periodValue}
             sessions={loaded.sessions}
             consumption={loaded.consumption}
+            onSessionsChanged={() => setVersion((value) => value + 1)}
           />
         </>
       ) : null}

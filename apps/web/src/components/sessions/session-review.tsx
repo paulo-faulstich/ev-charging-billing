@@ -15,6 +15,7 @@ import {
   listAssignmentUnits,
   listBillingPeriods,
   listSessions,
+  restoreSession,
   type AssignmentUnitResponse,
   type SessionResponse,
 } from "@ev-chargeops/api-client";
@@ -377,7 +378,12 @@ export function SessionReview({ accessToken }: { accessToken: string }) {
       ) : null}
       {displayState.status === "ready" &&
       displayState.data.allSessions.length > 0 ? (
-        <SessionLedger sessions={displayState.data.allSessions} />
+        <SessionLedger
+          sessions={displayState.data.allSessions}
+          accessToken={accessToken}
+          disabled={isSubmitting}
+          onChanged={() => setRefreshGeneration((generation) => generation + 1)}
+        />
       ) : null}
       {displayState.status === "ready" && selectedSession ? (
         <div className="session-review-grid">
@@ -457,7 +463,17 @@ function NoPendingSessions({ period }: { period: string }) {
  * this the screen goes blank exactly when the operation is healthy — and the
  * evidence the whole product rests on becomes impossible to look at.
  */
-function SessionLedger({ sessions }: { sessions: SessionResponse[] }) {
+function SessionLedger({
+  sessions,
+  accessToken,
+  disabled,
+  onChanged,
+}: {
+  sessions: SessionResponse[];
+  accessToken: string;
+  disabled: boolean;
+  onChanged: () => void;
+}) {
   const ordered = [...sessions].sort((left, right) =>
     right.startedAt.localeCompare(left.startedAt),
   );
@@ -502,8 +518,16 @@ function SessionLedger({ sessions }: { sessions: SessionResponse[] }) {
                 </td>
                 <td>
                   {/* A charge that resolved itself and one a manager decided
-                      are both legitimate, and must not look alike. */}
-                  {session.assignmentOrigin === "card" ? (
+                      are both legitimate, and must not look alike. An
+                      excluded one is neither: it is not billed at all. */}
+                  {session.status === "discarded" ? (
+                    <ExcludedSession
+                      session={session}
+                      accessToken={accessToken}
+                      disabled={disabled}
+                      onRestored={onChanged}
+                    />
+                  ) : session.assignmentOrigin === "card" ? (
                     <span className="origin-card">Registered card</span>
                   ) : session.assignmentOrigin === "manual" ? (
                     <span className="origin-manual">Manager&apos;s decision</span>
@@ -518,6 +542,75 @@ function SessionLedger({ sessions }: { sessions: SessionResponse[] }) {
         </table>
       </div>
     </section>
+  );
+}
+
+/** An excluded session: who left it out, why, and the way back. */
+function ExcludedSession({
+  session,
+  accessToken,
+  disabled,
+  onRestored,
+}: {
+  session: SessionResponse;
+  accessToken: string;
+  disabled: boolean;
+  onRestored: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [state, setState] = useState<"idle" | "saving" | "error">("idle");
+
+  async function restore(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setState("saving");
+    try {
+      await restoreSession(session.id, reason.trim(), accessToken, apiUrl);
+      onRestored();
+    } catch {
+      setState("error");
+    }
+  }
+
+  return (
+    <div className="session-excluded">
+      <span className="origin-excluded">Excluded from billing</span>
+      <small>
+        {session.excludedByName ? `${session.excludedByName}: ` : ""}
+        {session.exclusionReason}
+      </small>
+      {open ? (
+        <form onSubmit={(event) => void restore(event)}>
+          <input
+            aria-label="Reason to restore the session"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            placeholder="Why should it be billed after all?"
+            minLength={3}
+            required
+            autoFocus
+          />
+          <button
+            type="submit"
+            disabled={disabled || state === "saving" || reason.trim().length < 3}
+          >
+            {state === "saving" ? "Restoring…" : "Restore"}
+          </button>
+          {state === "error" ? (
+            <span role="alert">Not restored. The month may be closed.</span>
+          ) : null}
+        </form>
+      ) : (
+        <button
+          type="button"
+          className="closing-link"
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+        >
+          Restore to billing
+        </button>
+      )}
+    </div>
   );
 }
 

@@ -29,6 +29,9 @@ function session(
     unitName: "Unit A-101",
     residentName: null,
     assignmentOrigin: null,
+    excludedAt: null,
+    excludedByName: null,
+    exclusionReason: null,
   };
 }
 

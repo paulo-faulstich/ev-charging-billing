@@ -34,6 +34,17 @@ export type ProblemPart = {
 
 export type ProblemAction = "assign" | "decide" | "configure" | "none";
 
+/** Sessions a manager may leave out of billing to resolve a problem.
+ *
+ * Grouped as the problem groups them: one group per night for overlaps, one
+ * group for a single impossible reading. A group whose findings are all
+ * decided offers nothing.
+ */
+export type ExclusionGroup = {
+  label: string;
+  sessions: ProblemSession[];
+};
+
 export type ClosingProblem = {
   key: string;
   kind: "unassigned" | "overlap" | "session" | "reconciliation" | "setup";
@@ -50,6 +61,7 @@ export type ClosingProblem = {
   openFindingIds: string[];
   parts: ProblemPart[];
   decisionNote: string | null;
+  exclusionGroups: ExclusionGroup[];
 };
 
 const SESSION_CODES = new Set([
@@ -60,6 +72,71 @@ const SESSION_CODES = new Set([
 ]);
 
 const SETUP_BLOCKERS = new Set(["NO_EFFECTIVE_TARIFF", "NO_EFFECTIVE_POLICY"]);
+
+const EXCLUDABLE = new Set([
+  "POWER_EXCEEDS_RATED",
+  "INVALID_INTERVAL",
+  "NON_POSITIVE_ENERGY",
+]);
+
+// Mirrors AGGREGATE_TOLERANCE_RATIO in the closing opinion: how far the
+// charger's own total may drift from the sum of sessions before it is a gap.
+const AGGREGATE_TOLERANCE_RATIO = 0.01;
+
+export type ChargerCheck = {
+  /** supports: excluding brings the sessions in line with the charger.
+   *  contradicts: the charger says this energy was delivered.
+   *  unclear: the charger total cannot tell either way.
+   *  no_reading: there is no charger total for the month. */
+  verdict: "supports" | "contradicts" | "unclear" | "no_reading";
+  text: string;
+};
+
+/** What the charger's own total says about leaving one session out.
+ *
+ * The overlap rule refuses to say which record is the duplicate. The charger
+ * total is independent evidence: a real duplicate makes the sessions add up to
+ * more than the charger delivered, so excluding it closes the gap; a real
+ * charge excluded by mistake opens one. This is the same arithmetic the
+ * opinion runs after the exclusion, shown before the manager commits to it.
+ */
+export function chargerCheck(
+  energyKwh: string,
+  readiness: Pick<ReadinessResponse, "aggregateEnergyKwh" | "periodEnergyKwh">,
+): ChargerCheck {
+  if (readiness.aggregateEnergyKwh == null) {
+    return {
+      verdict: "no_reading",
+      text: "The charger's own total for the month was not imported, so nothing independent confirms which record is wrong.",
+    };
+  }
+  const charger = Number(readiness.aggregateEnergyKwh);
+  const before = Number(readiness.periodEnergyKwh);
+  const after = before - Number(energyKwh);
+  const gapBefore = charger - before;
+  const gapAfter = charger - after;
+  const fitsBefore = Math.abs(gapBefore) <= before * AGGREGATE_TOLERANCE_RATIO;
+  const fitsAfter = Math.abs(gapAfter) <= after * AGGREGATE_TOLERANCE_RATIO;
+
+  if (fitsAfter && !fitsBefore) {
+    return {
+      verdict: "supports",
+      text: `The charger reports ${formatEnergy(charger)} for the month. Without this session the sessions add up to ${formatEnergy(after)}, within tolerance of it. That is what a duplicate looks like.`,
+    };
+  }
+  if (!fitsAfter && gapAfter > 0) {
+    return {
+      verdict: "contradicts",
+      text: `The charger reports ${formatEnergy(charger)} for the month${
+        fitsBefore ? ", which matches the sessions as they are" : ""
+      }. Without this session they would add up to ${formatEnergy(after)}, ${formatEnergy(gapAfter)} short: the charger says this energy was delivered.`,
+    };
+  }
+  return {
+    verdict: "unclear",
+    text: `The charger reports ${formatEnergy(charger)} for the month. With or without this session the comparison does not single it out, so the charger total cannot tell which record is wrong.`,
+  };
+}
 
 function isOpen(finding: PersistedFindingResponse): boolean {
   return finding.resolvedAt === null;
@@ -212,6 +289,16 @@ function overlapProblem(
       settled: part.settled,
     })),
     decisionNote: noteOf(findings),
+    exclusionGroups: parts
+      .filter((part) => part.openFindingIds.length > 0)
+      .map((part) => ({
+        label: part.label,
+        sessions: part.sessionIds
+          .map((id) => sessions.get(id))
+          .filter((item): item is ProblemSession => item !== undefined)
+          .sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
+      }))
+      .filter((group) => group.sessions.length > 0),
   };
 }
 
@@ -268,6 +355,12 @@ function sessionProblem(
     openFindingIds: findings.filter(isOpen).map((item) => item.id),
     parts: [],
     decisionNote: noteOf(findings),
+    // An outlier is a warning about a real charge: it is looked at, not
+    // excluded. Only a reading the rules call impossible can be left out.
+    exclusionGroups:
+      session && findings.some((item) => isOpen(item) && EXCLUDABLE.has(item.code))
+        ? [{ label: formatDay(session.startedAt, timeZone), sessions: [session] }]
+        : [],
   };
 }
 
@@ -302,6 +395,7 @@ export function buildClosingProblems(
       openFindingIds: [],
       parts: [],
       decisionNote: null,
+      exclusionGroups: [],
     });
   }
 
@@ -342,6 +436,7 @@ export function buildClosingProblems(
       openFindingIds: mismatch.filter(isOpen).map((item) => item.id),
       parts: [],
       decisionNote: noteOf(mismatch),
+      exclusionGroups: [],
     });
   }
 
@@ -360,6 +455,7 @@ export function buildClosingProblems(
       openFindingIds: [],
       parts: [],
       decisionNote: null,
+      exclusionGroups: [],
     });
   }
 

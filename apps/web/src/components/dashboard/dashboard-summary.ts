@@ -165,6 +165,9 @@ export function buildDashboardSummary(
   selectedPeriodKey?: string,
 ): DashboardSummary | null {
   const sessions = canonicalSessions.flatMap((session) => {
+    // An excluded session is on record but not consumption anyone is billed
+    // for; counting it would put back the energy the manager took out.
+    if (session.status === "discarded") return [];
     const normalized = sessionForDashboard(session);
     return normalized ? [normalized] : [];
   });

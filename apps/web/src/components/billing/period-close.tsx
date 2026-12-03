@@ -7,6 +7,7 @@ import {
   ApiError,
   closeBillingPeriod,
   decideFinding,
+  excludeSession,
   listFindings,
   generateClosingOpinion,
   getBillingPeriodReadiness,
@@ -26,11 +27,13 @@ import {
 import type { ResponsibleConsumption } from "@/components/dashboard/dashboard-summary";
 import {
   buildClosingProblems,
+  chargerCheck,
   formatClock,
   formatDay,
   formatEnergy,
   plainSentence,
   type ClosingProblem,
+  type ExclusionGroup,
   type ProblemSession,
 } from "@/lib/billing/closing-problems";
 import { useResidentContext } from "@/lib/billing/resident-context";
@@ -89,11 +92,14 @@ export function PeriodClose({
   periodValue,
   sessions,
   consumption,
+  onSessionsChanged,
 }: {
   accessToken: string;
   periodValue: string;
   sessions: ProblemSession[];
   consumption: ResponsibleConsumption[];
+  /** The session list above this screen is stale after an exclusion. */
+  onSessionsChanged?: () => void;
 }) {
   const router = useRouter();
   const { context, enter } = useResidentContext();
@@ -112,7 +118,7 @@ export function PeriodClose({
     brief: ClosingBriefResponse;
   } | null>(null);
   const [busy, setBusy] = useState<
-    "opinion" | "brief" | "close" | "decision" | "open" | null
+    "opinion" | "brief" | "close" | "decision" | "exclusion" | "open" | null
   >(null);
   const [notice, setNotice] = useState<string | null>(null);
   // Said where the summary would have appeared, not at the top of the page.
@@ -308,6 +314,45 @@ export function PeriodClose({
       }
     },
     [state, accessToken],
+  );
+
+  const exclude = useCallback(
+    async (sessionId: string, reason: string) => {
+      if (state.status !== "ready") return;
+      setBusy("exclusion");
+      setNotice(null);
+      const periodId = state.period.id;
+      try {
+        await excludeSession(sessionId, reason, accessToken, apiUrl);
+      } catch (error: unknown) {
+        setNotice(
+          error instanceof ApiError && error.status === 409
+            ? "That session can no longer be excluded. The month may have changed."
+            : "Could not exclude the session.",
+        );
+        setGeneration((value) => value + 1);
+        setBusy(null);
+        return;
+      }
+      try {
+        // The findings were written about the month with this session in it.
+        // The rules run again at once, so the list below is about the month
+        // as it now is. Only the rules: no model is asked to write anything.
+        const result = await generateClosingOpinion(periodId, accessToken, {
+          baseUrl: apiUrl,
+        });
+        setOpinionFor({ periodValue, opinion: result.opinion });
+      } catch {
+        setNotice(
+          "The session was excluded, but the analysis did not run again. Run it before approving.",
+        );
+      } finally {
+        onSessionsChanged?.();
+        setGeneration((value) => value + 1);
+        setBusy(null);
+      }
+    },
+    [state, accessToken, periodValue, onSessionsChanged],
   );
 
   const impersonate = useCallback(
@@ -552,9 +597,12 @@ export function PeriodClose({
                 issue={issueFor(problem, brief)}
                 periodValue={period.periodValue}
                 timeZone={period.timezone}
+                readiness={readiness}
                 disabled={busy != null}
                 saving={busy === "decision"}
+                excluding={busy === "exclusion"}
                 onDecide={(ids, note) => void decide(ids, note)}
+                onExclude={(id, reason) => void exclude(id, reason)}
               />
             ))}
           </ul>
@@ -724,23 +772,31 @@ function ProblemRow({
   issue,
   periodValue,
   timeZone,
+  readiness,
   disabled,
   saving,
+  excluding,
   onDecide,
+  onExclude,
 }: {
   problem: ClosingProblem;
   issue: RowWording | null;
   periodValue: string;
   timeZone: string;
+  readiness: ReadinessResponse;
   disabled: boolean;
   saving: boolean;
+  excluding: boolean;
   onDecide: (findingIds: string[], note: string) => void;
+  onExclude: (sessionId: string, reason: string) => void;
 }) {
   const [deciding, setDeciding] = useState<{
     label: string;
     findingIds: string[];
   } | null>(null);
   const [note, setNote] = useState("");
+  const [excludingOpen, setExcludingOpen] = useState(false);
+  const canExclude = !problem.settled && problem.exclusionGroups.length > 0;
   const state = problem.settled ? "settled" : problem.blocking ? "blocking" : "review";
 
   return (
@@ -779,7 +835,8 @@ function ProblemRow({
               type="button"
               className="closing-secondary"
               disabled={disabled}
-              onClick={() =>
+              onClick={() => {
+                setExcludingOpen(false);
                 setDeciding(
                   deciding
                     ? null
@@ -790,14 +847,43 @@ function ProblemRow({
                             : "this problem",
                         findingIds: problem.openFindingIds,
                       },
-                )
-              }
+                );
+              }}
             >
               Record decision
             </button>
           ) : null}
+          {canExclude ? (
+            <button
+              type="button"
+              className="closing-secondary"
+              disabled={disabled}
+              onClick={() => {
+                setDeciding(null);
+                setExcludingOpen((open) => !open);
+              }}
+            >
+              Exclude a session
+            </button>
+          ) : null}
         </div>
       </div>
+
+      {excludingOpen && canExclude ? (
+        <ExclusionForm
+          problemKey={problem.key}
+          groups={problem.exclusionGroups}
+          readiness={readiness}
+          timeZone={timeZone}
+          disabled={disabled}
+          saving={excluding}
+          onCancel={() => setExcludingOpen(false)}
+          onExclude={(id, reason) => {
+            onExclude(id, reason);
+            setExcludingOpen(false);
+          }}
+        />
+      ) : null}
 
       {deciding ? (
         <form
@@ -887,6 +973,116 @@ function ProblemRow({
         </details>
       ) : null}
     </li>
+  );
+}
+
+/** Leaving one session out of billing, with the evidence beside the choice.
+ *
+ * The overlap rule will not say which record is the duplicate, and this form
+ * does not say it either. What it adds is the one independent measurement the
+ * product has: the charger's own total, recomputed for the session picked.
+ * Nothing is preselected, so the manager chooses with that line in view.
+ */
+function ExclusionForm({
+  problemKey,
+  groups,
+  readiness,
+  timeZone,
+  disabled,
+  saving,
+  onCancel,
+  onExclude,
+}: {
+  problemKey: string;
+  groups: ExclusionGroup[];
+  readiness: ReadinessResponse;
+  timeZone: string;
+  disabled: boolean;
+  saving: boolean;
+  onCancel: () => void;
+  onExclude: (sessionId: string, reason: string) => void;
+}) {
+  const single = groups.length === 1 && groups[0].sessions.length === 1;
+  const [selected, setSelected] = useState<string | null>(
+    single ? groups[0].sessions[0].id : null,
+  );
+  const [reason, setReason] = useState("");
+  const chosen = groups
+    .flatMap((group) => group.sessions)
+    .find((item) => item.id === selected);
+  const check = chosen ? chargerCheck(chosen.energyKwh, readiness) : null;
+
+  return (
+    <form
+      className="closing-decision closing-exclusion"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!selected) return;
+        onExclude(selected, reason.trim());
+      }}
+    >
+      <p className="closing-exclusion-lead">
+        Excluding leaves a session out of the invoices. It stays on record with
+        its finding, and you can restore it from Sessions until the month
+        closes.
+      </p>
+      {single ? null : (
+        <fieldset>
+          <legend>Which session should not be billed?</legend>
+          {groups.map((group) => (
+            <div key={group.label} className="closing-exclusion-group">
+              {groups.length > 1 ? <strong>{group.label}</strong> : null}
+              {group.sessions.map((item) => (
+                <label key={item.id}>
+                  <input
+                    type="radio"
+                    name={`exclude-${problemKey}`}
+                    value={item.id}
+                    checked={selected === item.id}
+                    onChange={() => setSelected(item.id)}
+                    disabled={disabled}
+                  />
+                  <span>
+                    {item.unitLabel ?? "No unit"} · {formatClock(item.startedAt, timeZone)}
+                    {" to "}
+                    {formatClock(item.endedAt, timeZone)} · {formatEnergy(item.energyKwh)}
+                  </span>
+                </label>
+              ))}
+            </div>
+          ))}
+        </fieldset>
+      )}
+      {check ? (
+        <p className={`closing-exclusion-check ${check.verdict}`} role="status">
+          {check.text}
+        </p>
+      ) : null}
+      <label htmlFor={`exclusion-reason-${problemKey}`}>
+        Why should this session not be billed? Your reason is kept in the
+        history.
+      </label>
+      <div>
+        <input
+          id={`exclusion-reason-${problemKey}`}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          placeholder="Same charge imported twice; vendor confirmed one session"
+          minLength={3}
+          required
+        />
+        <button
+          type="submit"
+          className="primary-dashboard-action compact"
+          disabled={disabled || !selected || reason.trim().length < 3}
+        >
+          {saving ? "Excluding…" : "Exclude from billing"}
+        </button>
+        <button type="button" className="closing-link" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -1184,6 +1380,17 @@ function BilledSummary({
           </p>
         </div>
       </dl>
+      {readiness.discardedCount > 0 ? (
+        <p className="invoice-note">
+          {readiness.discardedCount === 1
+            ? "1 session"
+            : `${readiness.discardedCount} sessions`}{" "}
+          ({formatEnergy(readiness.discardedEnergyKwh)}) excluded from billing.
+          {closed
+            ? " They stay on record and were not invoiced."
+            : " They stay on record and can be restored from Sessions until the month closes."}
+        </p>
+      ) : null}
       {/* Unassigned energy already explains a gap of its own size. Only a
           difference beyond it is a separate problem worth a line. */}
       {Math.abs(Math.abs(internal) - unassignedKwh) > 0.0005 ? (
