@@ -320,6 +320,7 @@ class SqlAlchemySessionRepository:
         unit_id: UUID,
         justification: str,
         occurred_at: datetime,
+        origin: str = "manual",
     ) -> AssignmentResult:
         try:
             session_row = (
@@ -405,7 +406,7 @@ class SqlAlchemySessionRepository:
                     unit_id=unit_id,
                     assigned_by=scope.profile_id,
                     justification=justification,
-                    origin="manual",
+                    origin=origin,
                     created_at=occurred_at,
                     updated_at=occurred_at,
                 )
@@ -415,8 +416,9 @@ class SqlAlchemySessionRepository:
                 assignment.assigned_by = scope.profile_id
                 assignment.justification = justification
                 # A manager overriding a card attribution is a judgement, and
-                # the record must stop claiming the card decided it.
-                assignment.origin = "manual"
+                # the record must stop claiming the card decided it. An
+                # agent's proposal a manager approved says so: "proposed".
+                assignment.origin = origin
                 assignment.updated_at = occurred_at
 
             charging_session.identity_confidence = "assigned"
@@ -437,6 +439,7 @@ class SqlAlchemySessionRepository:
                         ),
                         "new_unit_id": str(unit_id),
                         "justification": justification,
+                        "origin": origin,
                     },
                 )
             )

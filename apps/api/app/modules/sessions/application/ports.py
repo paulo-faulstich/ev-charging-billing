@@ -32,6 +32,7 @@ class SessionRepository(Protocol):
         unit_id: UUID,
         justification: str,
         occurred_at: datetime,
+        origin: str = "manual",
     ) -> AssignmentResult: ...
 
     async def list_charging_cards(

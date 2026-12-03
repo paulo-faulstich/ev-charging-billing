@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     # Optional. Without a key the closing brief is off and the opinion stands alone.
     anthropic_api_key: str | None = None
     closing_brief_model: str = "claude-sonnet-5-5"
+    # The closing agent uses the same key. Haiku matched Sonnet on the dev set
+    # (30 of 30 each, no wrongful action) at about one eighteenth of the cost.
+    closing_agent_model: str = "claude-haiku-5-5"
 
     @model_validator(mode="after")
     def validate_environment_safety(self) -> "Settings":
@@ -38,7 +41,10 @@ class Settings(BaseSettings):
             raise ValueError("fixture auth is allowed only in local or test")
         if self.auth_mode == "fixture" and not self.fixture_auth_token:
             raise ValueError("fixture auth requires FIXTURE_AUTH_TOKEN")
-        if self.original_file_store == "supabase" and not self.supabase_service_role_key:
+        if (
+            self.original_file_store == "supabase"
+            and not self.supabase_service_role_key
+        ):
             raise ValueError(
                 "supabase original file store requires SUPABASE_SERVICE_ROLE_KEY"
             )
@@ -46,7 +52,9 @@ class Settings(BaseSettings):
             self.app_env in {"demo", "production"}
             and self.original_file_store != "supabase"
         ):
-            raise ValueError("demo and production require the supabase original file store")
+            raise ValueError(
+                "demo and production require the supabase original file store"
+            )
         if self.app_env in {"demo", "production"} and not self.database_url.startswith(
             tuple(f"{driver}://" for driver in POSTGRES_DRIVERS)
         ):

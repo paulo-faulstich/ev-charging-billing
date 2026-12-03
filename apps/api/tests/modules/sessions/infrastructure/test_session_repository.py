@@ -542,6 +542,7 @@ async def test_assign_session_creates_audited_assignment_without_changing_observ
         "previous_unit_id": None,
         "new_unit_id": str(unit.id),
         "justification": "Confirmed by the manager",
+        "origin": "manual",
     }
     assert result.created is True
     assert result.assignment.id == assignment.id
@@ -668,6 +669,7 @@ async def test_assign_session_reassignment_updates_current_row_and_appends_audit
         "previous_unit_id": str(unit_a.id),
         "new_unit_id": str(unit_b.id),
         "justification": "Correction",
+        "origin": "manual",
     }
     assert reassigned.created is False
     assert reassigned.assignment.unit_id == unit_b.id

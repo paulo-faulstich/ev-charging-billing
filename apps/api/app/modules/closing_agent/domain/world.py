@@ -13,9 +13,11 @@ Unit labels, card labels, decision notes and export rows are text that people
 typed. They are carried as data. A tool returns them; nothing here follows them.
 """
 
+import json
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
+from hashlib import sha256
 from uuid import UUID
 
 
@@ -108,3 +110,34 @@ class ClosingWorld:
 
     def finding(self, finding_id: UUID | None) -> WorldFinding | None:
         return next((item for item in self.findings if item.id == finding_id), None)
+
+
+def world_checksum(world: ClosingWorld) -> str:
+    """Pins what the agent relied on: the sessions as billed and the open findings.
+
+    A proposal is approved against the month it was made for. If anything here
+    changes by another hand, the proposal is stale and cannot be approved.
+    """
+    payload = {
+        "status": world.status,
+        "sessions": sorted(
+            [
+                str(item.id),
+                item.status,
+                str(item.unit_id or ""),
+                f"{item.energy_kwh.normalize():f}",
+                item.started_at.isoformat(),
+                item.ended_at.isoformat(),
+            ]
+            for item in world.sessions
+        ),
+        "findings": sorted(
+            [item.code, str(item.session_id or ""), str(item.decided)]
+            for item in world.findings
+        ),
+        "cards": sorted(
+            [item.card_id, str(item.unit_id), str(item.revoked_at)]
+            for item in world.cards
+        ),
+    }
+    return sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
