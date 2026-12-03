@@ -350,23 +350,24 @@ class DecideProposal:
         elif proposal.action == "record_decision":
             if not note:
                 raise DecisionNoteRequired
+            # One item can stand for the same finding more than once: a
+            # session overlapping two others is reported once per pair. The
+            # manager's decision covers all of them.
             findings = await self.billing.list_findings(
                 scope.organization_id, period_id
             )
-            current = next(
-                (
-                    item
-                    for item in findings
-                    if item.code == proposal.code
-                    and item.charging_session_id == proposal.session_id
-                    and item.resolved_at is None
-                ),
-                None,
-            )
-            if current is None:
+            current = [
+                item
+                for item in findings
+                if item.code == proposal.code
+                and item.charging_session_id == proposal.session_id
+                and item.resolved_at is None
+            ]
+            if not current:
                 raise ProposalStale
-            await self.billing.decide_finding(
-                scope.organization_id, period_id, current.id, scope.profile_id, note
-            )
+            for item in current:
+                await self.billing.decide_finding(
+                    scope.organization_id, period_id, item.id, scope.profile_id, note
+                )
         else:
             raise ProposalNotPending

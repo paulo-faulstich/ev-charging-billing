@@ -39,6 +39,8 @@ import {
 import { useResidentContext } from "@/lib/billing/resident-context";
 import { findingTitle, nextStepLabel } from "@/lib/vocabulary";
 
+import { AgentPlan } from "./agent-plan";
+
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "/api";
 
 function formatCents(cents: number): string {
@@ -580,6 +582,20 @@ export function PeriodClose({
           </p>
         ) : null}
       </section>
+
+      {!closed && analysed ? (
+        <AgentPlan
+          accessToken={accessToken}
+          periodId={period.id}
+          timeZone={period.timezone}
+          canAsk={toResolve.length > 0}
+          generation={generation}
+          onChanged={() => {
+            onSessionsChanged?.();
+            setGeneration((value) => value + 1);
+          }}
+        />
+      ) : null}
 
       {!closed && problems.length > 0 ? (
         <section className="period-close" aria-labelledby="closing-problems-title">

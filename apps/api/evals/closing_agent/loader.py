@@ -92,7 +92,11 @@ def blocking_items(world: ClosingWorld) -> list[Item]:
                 )
                 if item.unit_id is None and item.status != "discarded"
             )
-        else:
+        elif all(
+            item.key() != (finding.code, str(finding.session_id or ""))
+            for item in items
+        ):
+            # A session overlapping two others is one item, as in the product.
             items.append(Item(finding.code, finding.session_id, finding.id))
     return items
 

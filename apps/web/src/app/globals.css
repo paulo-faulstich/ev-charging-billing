@@ -4785,3 +4785,26 @@ textarea {
   color: var(--coral);
   font-size: 0.78rem;
 }
+
+/* The closing agent's plan. */
+.agent-plan .closing-problems {
+  margin-top: 1rem;
+}
+
+.agent-proposal-session {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.agent-plan .closing-problem-action {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.agent-plan-meta {
+  margin: 0.9rem 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}

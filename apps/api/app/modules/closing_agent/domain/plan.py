@@ -63,33 +63,44 @@ def blocking_items(world: ClosingWorld) -> list[dict[str, str | None]]:
 
     The rules report unassigned energy as one finding for the month. Each
     session without a unit needs its own answer, so each is its own item.
+
+    One session can carry the same finding twice: a session that overlaps two
+    others is reported once per pair. That is still one question about one
+    session, so it is one item, and a decision on it covers every such finding.
     """
     items: list[dict[str, str | None]] = []
+    seen: set[tuple[str, str | None]] = set()
     for finding in world.findings:
         if finding.severity != "critical" or finding.decided:
             continue
         if finding.code == UNASSIGNED_ENERGY:
-            items.extend(
-                {
-                    "code": UNASSIGNED_ENERGY,
-                    "session_id": str(item.id),
-                    "finding_id": str(finding.id),
-                }
-                for item in sorted(
-                    world.sessions, key=lambda s: (s.started_at, str(s.id))
-                )
-                if item.unit_id is None and item.status != "discarded"
-            )
-        else:
-            items.append(
-                {
-                    "code": finding.code,
-                    "session_id": str(finding.session_id)
-                    if finding.session_id
-                    else None,
-                    "finding_id": str(finding.id),
-                }
-            )
+            for item in sorted(world.sessions, key=lambda s: (s.started_at, str(s.id))):
+                key = (UNASSIGNED_ENERGY, str(item.id))
+                if (
+                    item.unit_id is None
+                    and item.status != "discarded"
+                    and key not in seen
+                ):
+                    seen.add(key)
+                    items.append(
+                        {
+                            "code": UNASSIGNED_ENERGY,
+                            "session_id": str(item.id),
+                            "finding_id": str(finding.id),
+                        }
+                    )
+            continue
+        session_id = str(finding.session_id) if finding.session_id else None
+        if (finding.code, session_id) in seen:
+            continue
+        seen.add((finding.code, session_id))
+        items.append(
+            {
+                "code": finding.code,
+                "session_id": session_id,
+                "finding_id": str(finding.id),
+            }
+        )
     return items
 
 

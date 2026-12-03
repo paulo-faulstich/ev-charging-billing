@@ -529,6 +529,8 @@ function SessionLedger({
                     />
                   ) : session.assignmentOrigin === "card" ? (
                     <span className="origin-card">Registered card</span>
+                  ) : session.assignmentOrigin === "proposed" ? (
+                    <span className="origin-manual">Agent&apos;s proposal, approved</span>
                   ) : session.assignmentOrigin === "manual" ? (
                     <span className="origin-manual">Manager&apos;s decision</span>
                   ) : (

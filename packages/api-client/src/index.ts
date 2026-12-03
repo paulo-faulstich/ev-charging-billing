@@ -568,3 +568,78 @@ export async function revokeChargingCard(
     { method: "DELETE" },
   );
 }
+
+export type AgentRunResponse = components["schemas"]["AgentRunResponse"];
+export type AgentProposalResponse =
+  components["schemas"]["AgentProposalResponse"];
+export type AgentSessionResponse = components["schemas"]["AgentSessionResponse"];
+
+/** Ask the closing agent to investigate the month. Nothing changes until approved. */
+export async function startAgentRun(
+  periodId: string,
+  token: string,
+  options: RequestOptions = {},
+): Promise<AgentRunResponse> {
+  return scopedRequest<AgentRunResponse>(
+    `/v1/billing-periods/${encodeURIComponent(periodId)}/agent-runs`,
+    token,
+    options,
+    { method: "POST" },
+  );
+}
+
+/** The agent's latest run on the month, or null when it has not looked yet. */
+export async function readLatestAgentRun(
+  periodId: string,
+  token: string,
+  options: RequestOptions = {},
+): Promise<AgentRunResponse | null> {
+  try {
+    return await scopedRequest<AgentRunResponse>(
+      `/v1/billing-periods/${encodeURIComponent(periodId)}/agent-runs/latest`,
+      token,
+      options,
+    );
+  } catch (error: unknown) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** Approve one proposal, as the manager. Accepting a finding needs a note. */
+export async function approveAgentProposal(
+  proposalId: string,
+  note: string | null,
+  token: string,
+  options: RequestOptions = {},
+): Promise<AgentRunResponse> {
+  return scopedRequest<AgentRunResponse>(
+    `/v1/agent-proposals/${encodeURIComponent(proposalId)}/approve`,
+    token,
+    options,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ note }),
+    },
+  );
+}
+
+/** Turn a proposal down. Nothing changes in the month. */
+export async function rejectAgentProposal(
+  proposalId: string,
+  note: string | null,
+  token: string,
+  options: RequestOptions = {},
+): Promise<AgentRunResponse> {
+  return scopedRequest<AgentRunResponse>(
+    `/v1/agent-proposals/${encodeURIComponent(proposalId)}/reject`,
+    token,
+    options,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ note }),
+    },
+  );
+}

@@ -150,3 +150,84 @@ async def test_an_approved_exclusion_unblocks_the_month(
     assert closed.status == "closed"
     # One invoice per unit; across them, the charge is billed once.
     assert sum(len(invoice.items) for invoice in invoices) == 1
+
+
+class DecideEvery:
+    """A decision for every overlap item listed in the opening message."""
+
+    model = "scripted"
+
+    async def respond(self, *, messages: list[dict[str, Any]], **_: Any) -> ModelTurn:
+        rows = [
+            row
+            for row in messages[0]["content"].splitlines()
+            if "DUPLICATE_SUSPECT" in row
+        ]
+        entries = [
+            {
+                "code": "DUPLICATE_SUSPECT",
+                "session_id": row.split("session_id=")[1].split(" ")[0],
+                "kind": "proposal",
+                "action": "record_decision",
+                "explanation": "Cars back to back; the charger counted all of them.",
+            }
+            for row in rows
+        ]
+        use = {
+            "type": "tool_use",
+            "id": "p",
+            "name": "submit_plan",
+            "input": {"entries": entries},
+        }
+        return ModelTurn([use], "tool_use", 10, 10)
+
+
+async def test_three_overlapping_sessions_are_two_items_and_close_with_two_decisions(
+    async_session: AsyncSession,  # noqa: F811
+) -> None:
+    """The third session overlaps both others: two findings, one question."""
+    ids = await seed_tenant(async_session)
+    await add_tariff_and_policy(async_session, ids)
+    billing = SqlAlchemyBillingRepository(async_session)
+    period = await billing.open_period(ids["organization"], None, PERIOD)
+    for suffix, minute in ((1, 0), (2, 30), (3, 59)):
+        await add_session(
+            async_session,
+            ids,
+            suffix=suffix,
+            started_at=datetime(2026, 5, 21, 12, minute, tzinfo=UTC),
+            energy="10",
+        )
+    await async_session.commit()
+    view = await billing.get_period(ids["organization"], period.id)
+    opinion = analyze_period(
+        await billing.load_opinion_dataset(ids["organization"], view)
+    )
+    assert [item.code for item in opinion.findings].count("DUPLICATE_SUSPECT") == 3
+    await billing.save_opinion(ids["organization"], view, opinion)
+    scope = OrganizationScope(
+        auth_user_id=ids["profile"],
+        profile_id=ids["profile"],
+        organization_id=ids["organization"],
+        role=OrganizationRole.MANAGER,
+        unit_id=None,
+    )
+    worlds = SqlAlchemyClosingWorldSource(async_session)
+    store = SqlAlchemyAgentRunRepository(async_session)
+    start = StartAgentRun(billing, worlds, store, DecideEvery(), ("prompt", "0" * 64))
+    decide = DecideProposal(
+        billing, SqlAlchemySessionRepository(async_session), worlds, store
+    )
+
+    run = await start.execute(scope, period.id)
+
+    assert run.stopped == "submitted"
+    assert len(run.proposals) == 2
+    for proposal in run.proposals:
+        await decide.execute(
+            scope, proposal.id, approve=True, note="Three cars, one after another."
+        )
+    closed, _ = await billing.close_period(
+        ids["organization"], period.id, ids["profile"]
+    )
+    assert closed.status == "closed"
