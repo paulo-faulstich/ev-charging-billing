@@ -879,3 +879,41 @@ async def test_a_period_with_an_opinion_run_has_an_opinion(
     repository, ids, period_id, _ = await ready_to_close(async_session)
 
     assert await repository.has_opinion(ids["organization"], period_id) is True
+
+
+async def test_only_the_latest_opinion_holds_the_close(
+    async_session: AsyncSession,
+) -> None:
+    """A finding the engine no longer produces must stop blocking.
+
+    The manager fixes the data and generates the opinion again. The earlier
+    run's undecided critical is history, not a blocker: readiness reads the
+    same run the findings list shows.
+    """
+    repository, ids, period_id, run_id = await ready_to_close(async_session)
+    await _critical_finding(async_session, ids, run_id)
+    async_session.add(
+        InsightRunModel(
+            id=identifier(15, 2),
+            organization_id=ids["organization"],
+            billing_period_id=period_id,
+            kind="closing_opinion",
+            algorithm_version="test-1",
+            parameters={},
+            dataset_checksum="1" * 64,
+            sample_size=2,
+            conclusion="clear",
+            severity="info",
+            confidence="high",
+            recommendation="Nothing to fix. The period can be closed.",
+            generated_at=datetime(2026, 6, 2, tzinfo=UTC),
+        )
+    )
+    await async_session.commit()
+
+    view, invoices = await repository.close_period(
+        ids["organization"], period_id, ids["profile"]
+    )
+
+    assert view.status == "closed"
+    assert len(invoices) == 2

@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
@@ -252,22 +253,27 @@ class SqlAlchemyBillingRepository:
 
         year, month = (int(part) for part in period.period_value.split("-"))
         first_day = date(year, month, 1)
+        # Only the latest opinion holds the close. An earlier run's finding
+        # that the engine no longer produces is history: the manager fixed the
+        # data and generated the opinion again, and the findings list already
+        # shows only the latest run. Readiness must read the same run.
+        latest_run_id = await self._latest_opinion_run_id(organization_id, period.id)
         critical = (
-            await self.session.execute(
-                select(func.count())
-                .select_from(AnalyticalFindingModel)
-                .join(
-                    InsightRunModel,
-                    InsightRunModel.id == AnalyticalFindingModel.insight_run_id,
+            (
+                await self.session.execute(
+                    select(func.count())
+                    .select_from(AnalyticalFindingModel)
+                    .where(
+                        AnalyticalFindingModel.organization_id == organization_id,
+                        AnalyticalFindingModel.insight_run_id == latest_run_id,
+                        AnalyticalFindingModel.severity == CRITICAL,
+                        AnalyticalFindingModel.resolved_at.is_(None),
+                    )
                 )
-                .where(
-                    AnalyticalFindingModel.organization_id == organization_id,
-                    AnalyticalFindingModel.severity == CRITICAL,
-                    AnalyticalFindingModel.resolved_at.is_(None),
-                    InsightRunModel.billing_period_id == period.id,
-                )
-            )
-        ).scalar_one()
+            ).scalar_one()
+            if latest_run_id is not None
+            else 0
+        )
 
         try:
             _, effective_tariff = await self._effective_tariff(
@@ -289,10 +295,7 @@ class SqlAlchemyBillingRepository:
             ),
             tariff=effective_tariff,
             critical_finding_count=critical,
-            has_closing_opinion=(
-                await self._latest_opinion_run_id(organization_id, period.id)
-            )
-            is not None,
+            has_closing_opinion=latest_run_id is not None,
         )
 
     async def _has_effective(
@@ -404,7 +407,34 @@ class SqlAlchemyBillingRepository:
         period: BillingPeriodView,
         opinion: ClosingOpinion,
     ) -> UUID:
-        """Persist the run and its findings so the approval references what was seen."""
+        """Persist the run and its findings so the approval references what was seen.
+
+        A decision already recorded on the same finding carries over: same
+        rule, same session, identical evidence. Running the analysis again,
+        or excluding a session, must not erase what the manager decided about
+        a finding that has not changed. If the evidence moved, the manager
+        decided on other numbers, and the new finding waits for a new decision.
+        """
+        previous_run_id = await self._latest_opinion_run_id(organization_id, period.id)
+        carried: dict[tuple[str, str, str], AnalyticalFindingModel] = {}
+        if previous_run_id is not None:
+            decided = (
+                (
+                    await self.session.execute(
+                        select(AnalyticalFindingModel).where(
+                            AnalyticalFindingModel.organization_id == organization_id,
+                            AnalyticalFindingModel.insight_run_id == previous_run_id,
+                            AnalyticalFindingModel.resolved_at.is_not(None),
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            carried = {_finding_identity(
+                item.code, item.charging_session_id, item.evidence
+            ): item for item in decided}
+
         run = InsightRunModel(
             id=uuid4(),
             organization_id=organization_id,
@@ -424,6 +454,11 @@ class SqlAlchemyBillingRepository:
         await self.session.flush()
 
         for finding in opinion.findings:
+            earlier = carried.get(
+                _finding_identity(
+                    finding.code, finding.charging_session_id, finding.evidence
+                )
+            )
             self.session.add(
                 AnalyticalFindingModel(
                     id=uuid4(),
@@ -435,6 +470,9 @@ class SqlAlchemyBillingRepository:
                     confidence=finding.confidence.value,
                     explanation=finding.explanation,
                     evidence=dict(finding.evidence),
+                    resolved_at=earlier.resolved_at if earlier else None,
+                    resolved_by=earlier.resolved_by if earlier else None,
+                    resolution_note=earlier.resolution_note if earlier else None,
                 )
             )
         await self.session.commit()
@@ -1258,3 +1296,14 @@ class SqlAlchemyBillingRepository:
             )
         )
         await self.session.commit()
+
+
+def _finding_identity(
+    code: str, session_id: UUID | None, evidence: dict[str, Any]
+) -> tuple[str, str, str]:
+    """What makes two findings the same finding, across runs of the opinion."""
+    return (
+        code,
+        str(session_id or ""),
+        json.dumps({key: str(value) for key, value in evidence.items()}, sort_keys=True),
+    )
