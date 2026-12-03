@@ -6,6 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.identity.domain.auth import OrganizationRole, OrganizationScope
 from app.modules.identity.presentation.dependencies import current_scope
 from app.modules.sessions.application.assign_session import AssignSession
+from app.modules.sessions.application.exclude_session import (
+    ExcludeSession,
+    RestoreSession,
+)
 from app.modules.sessions.application.list_assignment_units import ListAssignmentUnits
 from app.modules.sessions.application.list_sessions import ListSessions
 from app.modules.sessions.application.manage_cards import (
@@ -40,6 +44,18 @@ def get_assign_session(
     repository: Annotated[SessionRepository, Depends(get_session_repository)],
 ) -> AssignSession:
     return AssignSession(repository)
+
+
+def get_exclude_session(
+    repository: Annotated[SessionRepository, Depends(get_session_repository)],
+) -> ExcludeSession:
+    return ExcludeSession(repository)
+
+
+def get_restore_session(
+    repository: Annotated[SessionRepository, Depends(get_session_repository)],
+) -> RestoreSession:
+    return RestoreSession(repository)
 
 
 def get_list_charging_cards(

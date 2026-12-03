@@ -1,10 +1,12 @@
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import Select, and_, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.modules.audit.infrastructure.models import AuditEventModel
 from app.modules.identity.domain.auth import OrganizationScope
@@ -21,14 +23,21 @@ from app.modules.sessions.domain.errors import (
     CardIsTheChargerSerial,
     CardNotFound,
     SessionNotFound,
+    SessionStateConflict,
     UnitNotFound,
 )
 from app.modules.sessions.domain.models import (
+    ALREADY_BILLED,
+    ALREADY_EXCLUDED,
+    BILLED,
+    EXCLUDED,
+    NOT_EXCLUDED,
     AssignmentResult,
     AssignmentUnitView,
     ChargingCardView,
     SessionAssignment,
     SessionView,
+    status_after_restore,
 )
 from app.modules.sessions.infrastructure.models import (
     ChargingCardModel,
@@ -47,8 +56,25 @@ class SqlAlchemySessionRepository:
         period: str | None,
         status: str | None,
     ) -> tuple[SessionView, ...]:
+        statement = self._session_statement(organization_id)
+        if period is not None:
+            start, end = self._period_bounds(
+                period, await self._site_timezone(organization_id)
+            )
+            statement = statement.where(
+                ChargingSessionModel.started_at >= start,
+                ChargingSessionModel.started_at < end,
+            )
+        if status is not None:
+            statement = statement.where(ChargingSessionModel.status == status)
+
+        rows = (await self.session.execute(statement)).all()
+        return tuple(self._session_view(*row) for row in rows)
+
+    def _session_statement(self, organization_id: UUID) -> Select[Any]:
         resident_membership_id = self._resident_membership_id(organization_id)
-        statement = (
+        excluder = aliased(ProfileModel)
+        return (
             select(
                 ChargingSessionModel,
                 ChargerModel.serial,
@@ -57,6 +83,7 @@ class SqlAlchemySessionRepository:
                 UnitModel.display_name,
                 ProfileModel.display_name,
                 SessionAssignmentModel.origin,
+                excluder.display_name,
             )
             .join(
                 ChargerModel,
@@ -88,51 +115,169 @@ class SqlAlchemySessionRepository:
                 ),
             )
             .outerjoin(ProfileModel, ProfileModel.id == MembershipModel.profile_id)
+            .outerjoin(excluder, excluder.id == ChargingSessionModel.excluded_by)
             .where(ChargingSessionModel.organization_id == organization_id)
             .order_by(
                 ChargingSessionModel.started_at.desc(),
                 ChargingSessionModel.id.desc(),
             )
         )
-        if period is not None:
-            start, end = self._period_bounds(
-                period, await self._site_timezone(organization_id)
-            )
-            statement = statement.where(
-                ChargingSessionModel.started_at >= start,
-                ChargingSessionModel.started_at < end,
-            )
-        if status is not None:
-            statement = statement.where(ChargingSessionModel.status == status)
 
-        rows = (await self.session.execute(statement)).all()
-        return tuple(
-            SessionView(
-                id=charging_session.id,
-                started_at=self._as_utc(charging_session.started_at),
-                ended_at=self._as_utc(charging_session.ended_at),
-                energy_kwh=charging_session.energy_kwh,
-                charger_serial=charger_serial,
-                source=charging_session.source,
-                provenance=charging_session.provenance,
-                identity_confidence=charging_session.identity_confidence,
-                status=charging_session.status,
-                unit_id=unit_id,
-                unit_code=unit_code,
-                unit_name=unit_name,
-                resident_name=resident_name,
-                assignment_origin=assignment_origin,
-            )
-            for (
-                charging_session,
-                charger_serial,
-                unit_id,
-                unit_code,
-                unit_name,
-                resident_name,
-                assignment_origin,
-            ) in rows
+    @classmethod
+    def _session_view(
+        cls,
+        charging_session: ChargingSessionModel,
+        charger_serial: str,
+        unit_id: UUID | None,
+        unit_code: str | None,
+        unit_name: str | None,
+        resident_name: str | None,
+        assignment_origin: str | None,
+        excluded_by_name: str | None,
+    ) -> SessionView:
+        return SessionView(
+            id=charging_session.id,
+            started_at=cls._as_utc(charging_session.started_at),
+            ended_at=cls._as_utc(charging_session.ended_at),
+            energy_kwh=charging_session.energy_kwh,
+            charger_serial=charger_serial,
+            source=charging_session.source,
+            provenance=charging_session.provenance,
+            identity_confidence=charging_session.identity_confidence,
+            status=charging_session.status,
+            unit_id=unit_id,
+            unit_code=unit_code,
+            unit_name=unit_name,
+            resident_name=resident_name,
+            assignment_origin=assignment_origin,
+            excluded_at=(
+                cls._as_utc(charging_session.excluded_at)
+                if charging_session.excluded_at is not None
+                else None
+            ),
+            excluded_by_name=excluded_by_name,
+            exclusion_reason=charging_session.exclusion_reason,
         )
+
+    async def _read_session(self, organization_id: UUID, session_id: UUID) -> SessionView:
+        row = (
+            await self.session.execute(
+                self._session_statement(organization_id).where(
+                    ChargingSessionModel.id == session_id
+                )
+            )
+        ).one_or_none()
+        if row is None:
+            raise SessionNotFound
+        return self._session_view(*row)
+
+    async def _session_for_update(
+        self, organization_id: UUID, session_id: UUID
+    ) -> ChargingSessionModel:
+        charging_session = await self.session.scalar(
+            select(ChargingSessionModel).where(
+                ChargingSessionModel.id == session_id,
+                ChargingSessionModel.organization_id == organization_id,
+            )
+        )
+        if charging_session is None:
+            raise SessionNotFound
+        return charging_session
+
+    async def exclude_session(
+        self,
+        scope: OrganizationScope,
+        session_id: UUID,
+        reason: str,
+        occurred_at: datetime,
+    ) -> SessionView:
+        """Leave the session out of billing, with the manager's reason.
+
+        The row, its assignment and its findings stay. What changes is the
+        status, which every reader of a period already skips.
+        """
+        try:
+            charging_session = await self._session_for_update(
+                scope.organization_id, session_id
+            )
+            if charging_session.status == EXCLUDED:
+                raise SessionStateConflict(ALREADY_EXCLUDED)
+            if charging_session.status == BILLED:
+                raise SessionStateConflict(ALREADY_BILLED)
+            previous_status = charging_session.status
+            charging_session.status = EXCLUDED
+            charging_session.excluded_at = occurred_at
+            charging_session.excluded_by = scope.profile_id
+            charging_session.exclusion_reason = reason
+            self.session.add(
+                AuditEventModel(
+                    organization_id=scope.organization_id,
+                    actor_profile_id=scope.profile_id,
+                    occurred_at=occurred_at,
+                    event_type="session_excluded",
+                    entity_type="charging_session",
+                    entity_id=session_id,
+                    metadata_json={
+                        "previous_status": previous_status,
+                        "energy_kwh": format(charging_session.energy_kwh, "f"),
+                        "reason": reason,
+                    },
+                )
+            )
+            await self.session.commit()
+        except (SQLAlchemyError, SessionNotFound, SessionStateConflict):
+            await self.session.rollback()
+            raise
+        return await self._read_session(scope.organization_id, session_id)
+
+    async def restore_session(
+        self,
+        scope: OrganizationScope,
+        session_id: UUID,
+        reason: str,
+        occurred_at: datetime,
+    ) -> SessionView:
+        """Bring an excluded session back to where it would be had it never left."""
+        try:
+            charging_session = await self._session_for_update(
+                scope.organization_id, session_id
+            )
+            if charging_session.status != EXCLUDED:
+                raise SessionStateConflict(NOT_EXCLUDED)
+            assigned = (
+                await self.session.scalar(
+                    select(SessionAssignmentModel.id).where(
+                        SessionAssignmentModel.organization_id
+                        == scope.organization_id,
+                        SessionAssignmentModel.charging_session_id == session_id,
+                    )
+                )
+            ) is not None
+            charging_session.status = status_after_restore(assigned=assigned)
+            previous_reason = charging_session.exclusion_reason
+            charging_session.excluded_at = None
+            charging_session.excluded_by = None
+            charging_session.exclusion_reason = None
+            self.session.add(
+                AuditEventModel(
+                    organization_id=scope.organization_id,
+                    actor_profile_id=scope.profile_id,
+                    occurred_at=occurred_at,
+                    event_type="session_restored",
+                    entity_type="charging_session",
+                    entity_id=session_id,
+                    metadata_json={
+                        "new_status": charging_session.status,
+                        "exclusion_reason": previous_reason,
+                        "reason": reason,
+                    },
+                )
+            )
+            await self.session.commit()
+        except (SQLAlchemyError, SessionNotFound, SessionStateConflict):
+            await self.session.rollback()
+            raise
+        return await self._read_session(scope.organization_id, session_id)
 
     async def list_assignment_units(
         self,
@@ -197,6 +342,10 @@ class SqlAlchemySessionRepository:
             if session_row is None:
                 raise SessionNotFound
             charging_session, charger_serial = session_row
+            # Assigning sets the status to ready, which would quietly bring an
+            # excluded session back into billing. Restoring is its own act.
+            if charging_session.status == EXCLUDED:
+                raise SessionStateConflict(ALREADY_EXCLUDED)
 
             unit_row = (
                 await self.session.execute(

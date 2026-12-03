@@ -73,6 +73,7 @@ class ReadinessResponse(ApiSchema):
     billable_count: int
     pending_count: int
     discarded_count: int
+    discarded_energy_kwh: Decimal
     period_energy_kwh: Decimal
     billable_energy_kwh: Decimal
     aggregate_energy_kwh: Decimal | None
@@ -92,6 +93,7 @@ class ReadinessResponse(ApiSchema):
             billable_count=readiness.billable_count,
             pending_count=readiness.pending_count,
             discarded_count=readiness.discarded_count,
+            discarded_energy_kwh=readiness.discarded_energy_kwh,
             period_energy_kwh=readiness.period_energy_kwh,
             billable_energy_kwh=readiness.billable_energy_kwh,
             aggregate_energy_kwh=readiness.aggregate_energy_kwh,

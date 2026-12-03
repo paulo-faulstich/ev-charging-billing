@@ -7,6 +7,7 @@ import {
   confirmImport,
   downloadInvoiceDocument,
   enterResidentContext,
+  excludeSession,
   exitResidentContext,
   getImportBatch,
   getInvoice,
@@ -16,6 +17,7 @@ import {
   listSessions,
   previewImport,
   readClosingBrief,
+  restoreSession,
   writeClosingBrief,
 } from "./index";
 
@@ -306,6 +308,52 @@ describe("authenticated sessions client", () => {
         body: JSON.stringify(request),
       }),
     );
+  });
+
+  it.each([
+    ["exclude", excludeSession],
+    ["restore", restoreSession],
+  ] as const)("posts the reason to %s a session", async (action, call) => {
+    const payload = { ...sessionPayload, status: "discarded" };
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(payload), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      call("session/id", "Same charge imported twice", "signed-token", "http://api.test"),
+    ).resolves.toEqual(payload);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `http://api.test/v1/sessions/session%2Fid/${action}`,
+      expect.objectContaining({
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer signed-token",
+        },
+        body: JSON.stringify({ reason: "Same charge imported twice" }),
+      }),
+    );
+  });
+
+  it("surfaces a state conflict with its code", async () => {
+    const body = {
+      error: { code: "SESSION_ALREADY_BILLED", message: "Billed.", details: [] },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify(body), {
+          status: 409,
+          headers: { "content-type": "application/json" },
+        }),
+      ),
+    );
+
+    await expect(
+      excludeSession("s", "Duplicate", "t", "http://api.test"),
+    ).rejects.toMatchObject({ status: 409, body });
   });
 });
 

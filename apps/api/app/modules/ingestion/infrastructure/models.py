@@ -89,6 +89,14 @@ class ChargingSessionModel(UuidPrimaryKeyMixin, TimestampMixin, Base):
     identity_confidence: Mapped[str] = mapped_column(String(32), nullable=False)
     provenance: Mapped[str] = mapped_column(String(32), nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False)
+    # Set while a manager has left the session out of billing. Cleared on
+    # restore; the audit events keep every exclusion and restore with its
+    # reason, so the columns only need to say why it is out right now.
+    excluded_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    excluded_by: Mapped[UUID | None] = mapped_column(
+        ForeignKey("profiles.id"), nullable=True
+    )
+    exclusion_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     __table_args__ = (
         ForeignKeyConstraint(

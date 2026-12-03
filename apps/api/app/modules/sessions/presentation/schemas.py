@@ -29,6 +29,9 @@ class SessionResponse(ApiSchema):
     unit_name: str | None
     resident_name: str | None
     assignment_origin: str | None
+    excluded_at: datetime | None
+    excluded_by_name: str | None
+    exclusion_reason: str | None
 
     @classmethod
     def from_view(cls, view: SessionView) -> "SessionResponse":
@@ -81,6 +84,12 @@ class RegisterChargingCardRequest(ApiSchema):
     card_id: str = Field(min_length=3, max_length=128)
     unit_id: UUID
     label: str = Field(min_length=2, max_length=160)
+
+
+class SessionExclusionRequest(ApiSchema):
+    """Why the session is being left out of billing, or brought back."""
+
+    reason: str
 
 
 class SessionAssignmentRequest(ApiSchema):

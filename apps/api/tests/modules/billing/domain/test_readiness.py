@@ -82,6 +82,7 @@ def test_a_discarded_session_leaves_the_period_without_blocking_it():
     )
     assert readiness.can_close
     assert readiness.discarded_count == 1
+    assert readiness.discarded_energy_kwh == Decimal(4)
     assert readiness.period_energy_kwh == Decimal(10)
     assert readiness.internal_difference_kwh == Decimal(0)
 

@@ -16,6 +16,10 @@ from app.modules.ingestion.presentation.schemas import (
     to_camel,
 )
 from app.modules.sessions.application.assign_session import AssignSession
+from app.modules.sessions.application.exclude_session import (
+    ExcludeSession,
+    RestoreSession,
+)
 from app.modules.sessions.application.list_assignment_units import ListAssignmentUnits
 from app.modules.sessions.application.list_sessions import ListSessions
 from app.modules.sessions.application.manage_cards import (
@@ -31,14 +35,17 @@ from app.modules.sessions.domain.errors import (
     InvalidJustification,
     InvalidPeriod,
     SessionNotFound,
+    SessionStateConflict,
     UnitNotFound,
 )
 from app.modules.sessions.presentation.dependencies import (
     get_assign_session,
+    get_exclude_session,
     get_list_assignment_units,
     get_list_charging_cards,
     get_list_sessions,
     get_register_charging_card,
+    get_restore_session,
     get_revoke_charging_card,
     manager_scope,
 )
@@ -50,6 +57,7 @@ from app.modules.sessions.presentation.schemas import (
     RegisterChargingCardRequest,
     SessionAssignmentRequest,
     SessionAssignmentResponse,
+    SessionExclusionRequest,
     SessionListResponse,
     SessionResponse,
 )
@@ -173,6 +181,10 @@ async def list_assignment_units(
             "model": HttpErrorResponse,
             "description": "Session or assignment unit not found.",
         },
+        409: {
+            "model": ErrorResponse,
+            "description": "The session is excluded from billing.",
+        },
         422: {
             "model": ErrorResponse,
             "description": "Invalid assignment request.",
@@ -198,6 +210,8 @@ async def assign_session(
         raise HTTPException(status_code=404, detail="Session not found.") from error
     except UnitNotFound as error:
         raise HTTPException(status_code=404, detail="Unit not found.") from error
+    except SessionStateConflict as error:
+        return state_conflict(error)
     except InvalidJustification as error:
         return validation_error(
             code="INVALID_JUSTIFICATION",
@@ -205,6 +219,99 @@ async def assign_session(
             field=error.field,
         )
     return SessionAssignmentResponse.from_result(result)
+
+
+_STATE_CONFLICT_MESSAGES = {
+    "SESSION_ALREADY_EXCLUDED": (
+        "The session is excluded from billing. Restore it before changing it."
+    ),
+    "SESSION_NOT_EXCLUDED": "The session is not excluded from billing.",
+    "SESSION_ALREADY_BILLED": (
+        "The session was billed when its period closed and can no longer change."
+    ),
+}
+
+
+def state_conflict(error: SessionStateConflict) -> JSONResponse:
+    body = ErrorResponse(
+        error=ErrorBody(
+            code=error.code,
+            message=_STATE_CONFLICT_MESSAGES.get(error.code, "Conflicting state."),
+            details=[],
+        )
+    )
+    return JSONResponse(status_code=409, content=body.model_dump(by_alias=True))
+
+
+EXCLUSION_RESPONSES: dict[int | str, dict[str, Any]] = {
+    **AUTH_ERROR_RESPONSES,
+    404: {"model": HttpErrorResponse, "description": "Session not found."},
+    409: {
+        "model": ErrorResponse,
+        "description": "The session is not in a state that allows this change.",
+    },
+    422: {"model": ErrorResponse, "description": "A reason is required."},
+}
+
+
+async def _change_exclusion(
+    change: Callable[[], Coroutine[Any, Any, Any]],
+) -> SessionResponse | JSONResponse:
+    try:
+        view = await change()
+    except AssignmentForbidden as error:
+        raise HTTPException(status_code=403, detail="Manager role required.") from error
+    except SessionNotFound as error:
+        raise HTTPException(status_code=404, detail="Session not found.") from error
+    except SessionStateConflict as error:
+        return state_conflict(error)
+    except InvalidJustification as error:
+        return validation_error(
+            code="INVALID_REASON",
+            message="A reason is required.",
+            field=error.field,
+        )
+    return SessionResponse.from_view(view)
+
+
+@router.post(
+    "/sessions/{session_id}/exclude",
+    response_model=SessionResponse,
+    response_model_by_alias=True,
+    responses=EXCLUSION_RESPONSES,
+)
+async def exclude_session(
+    session_id: UUID,
+    request: SessionExclusionRequest,
+    scope: Annotated[OrganizationScope, Depends(manager_scope)],
+    use_case: Annotated[ExcludeSession, Depends(get_exclude_session)],
+) -> SessionResponse | JSONResponse:
+    """Leave a session out of billing, with a reason. Reversible until the close.
+
+    The session keeps its row, its assignment and its findings. The opinion,
+    the readiness check and the invoices skip it.
+    """
+    return await _change_exclusion(
+        lambda: use_case.execute(scope, session_id, request.reason)
+    )
+
+
+@router.post(
+    "/sessions/{session_id}/restore",
+    response_model=SessionResponse,
+    response_model_by_alias=True,
+    responses=EXCLUSION_RESPONSES,
+)
+async def restore_session(
+    session_id: UUID,
+    request: SessionExclusionRequest,
+    scope: Annotated[OrganizationScope, Depends(manager_scope)],
+    use_case: Annotated[RestoreSession, Depends(get_restore_session)],
+) -> SessionResponse | JSONResponse:
+    """Bring an excluded session back into billing, with a reason."""
+    return await _change_exclusion(
+        lambda: use_case.execute(scope, session_id, request.reason)
+    )
 
 
 @router.get(

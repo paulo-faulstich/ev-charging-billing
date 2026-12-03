@@ -152,6 +152,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sessions/{session_id}/exclude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exclude Session
+         * @description Leave a session out of billing, with a reason. Reversible until the close.
+         *
+         *     The session keeps its row, its assignment and its findings. The opinion,
+         *     the readiness check and the invoices skip it.
+         */
+        post: operations["exclude_session_v1_sessions__session_id__exclude_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/{session_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Session
+         * @description Bring an excluded session back into billing, with a reason.
+         */
+        post: operations["restore_session_v1_sessions__session_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/charging-cards": {
         parameters: {
             query?: never;
@@ -1068,6 +1111,8 @@ export interface components {
             pendingCount: number;
             /** Discardedcount */
             discardedCount: number;
+            /** Discardedenergykwh */
+            discardedEnergyKwh: string;
             /** Periodenergykwh */
             periodEnergyKwh: string;
             /** Billableenergykwh */
@@ -1173,6 +1218,14 @@ export interface components {
             /** Created */
             created: boolean;
         };
+        /**
+         * SessionExclusionRequest
+         * @description Why the session is being left out of billing, or brought back.
+         */
+        SessionExclusionRequest: {
+            /** Reason */
+            reason: string;
+        };
         /** SessionListResponse */
         SessionListResponse: {
             /** Items */
@@ -1244,6 +1297,12 @@ export interface components {
             residentName: string | null;
             /** Assignmentorigin */
             assignmentOrigin: string | null;
+            /** Excludedat */
+            excludedAt: string | null;
+            /** Excludedbyname */
+            excludedByName: string | null;
+            /** Exclusionreason */
+            exclusionReason: string | null;
         };
         /**
          * TariffBandResponse
@@ -1754,7 +1813,162 @@ export interface operations {
                     "application/json": components["schemas"]["HttpErrorResponse"];
                 };
             };
+            /** @description The session is excluded from billing. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Invalid assignment request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    exclude_session_v1_sessions__session_id__exclude_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Resident-Context"?: string | null;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionExclusionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Invalid or missing bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
+                };
+            };
+            /** @description Organization membership and manager role required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
+                };
+            };
+            /** @description Session not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
+                };
+            };
+            /** @description The session is not in a state that allows this change. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A reason is required. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    restore_session_v1_sessions__session_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Resident-Context"?: string | null;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionExclusionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Invalid or missing bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
+                };
+            };
+            /** @description Organization membership and manager role required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
+                };
+            };
+            /** @description Session not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpErrorResponse"];
+                };
+            };
+            /** @description The session is not in a state that allows this change. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A reason is required. */
             422: {
                 headers: {
                     [name: string]: unknown;

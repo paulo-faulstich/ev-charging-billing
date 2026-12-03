@@ -164,6 +164,47 @@ export async function assignSession(
   );
 }
 
+export type SessionExclusionRequest =
+  components["schemas"]["SessionExclusionRequest"];
+
+/** Leave a session out of billing, with the manager's reason. Reversible until the close. */
+export async function excludeSession(
+  sessionId: string,
+  reason: string,
+  token: string,
+  baseUrl = "/api",
+): Promise<SessionResponse> {
+  return apiRequest<SessionResponse>(
+    `/v1/sessions/${encodeURIComponent(sessionId)}/exclude`,
+    token,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason } satisfies SessionExclusionRequest),
+    },
+    baseUrl,
+  );
+}
+
+/** Bring an excluded session back into billing, with the manager's reason. */
+export async function restoreSession(
+  sessionId: string,
+  reason: string,
+  token: string,
+  baseUrl = "/api",
+): Promise<SessionResponse> {
+  return apiRequest<SessionResponse>(
+    `/v1/sessions/${encodeURIComponent(sessionId)}/restore`,
+    token,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason } satisfies SessionExclusionRequest),
+    },
+    baseUrl,
+  );
+}
+
 export type BillingPeriodResponse =
   components["schemas"]["BillingPeriodResponse"];
 export type BillingPeriodListResponse =

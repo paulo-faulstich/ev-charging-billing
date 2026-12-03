@@ -24,6 +24,10 @@ class SessionView:
     # "card" when a registered card decided it, "manual" when a manager did,
     # None while nobody has. The screen must not make them look alike.
     assignment_origin: str | None
+    # Present while the session is left out of billing.
+    excluded_at: datetime | None = None
+    excluded_by_name: str | None = None
+    exclusion_reason: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,8 +72,27 @@ class AssignmentResult:
     created: bool
 
 
-def normalize_justification(value: str) -> str:
+# Session statuses. A session arrives pending review, becomes ready once a unit
+# answers for it, and is billed when its period closes. Excluded sits beside
+# the first two: the session stays on record, with its finding, and is left out
+# of the opinion, the readiness check and the invoices.
+PENDING_REVIEW = "pending_review"
+READY = "ready"
+BILLED = "billed"
+EXCLUDED = "discarded"
+
+ALREADY_EXCLUDED = "SESSION_ALREADY_EXCLUDED"
+NOT_EXCLUDED = "SESSION_NOT_EXCLUDED"
+ALREADY_BILLED = "SESSION_ALREADY_BILLED"
+
+
+def normalize_justification(value: str, field: str = "justification") -> str:
     normalized = value.strip()
     if not normalized:
-        raise InvalidJustification(field="justification")
+        raise InvalidJustification(field=field)
     return normalized
+
+
+def status_after_restore(*, assigned: bool) -> str:
+    """Where a restored session goes back to: where it would be had it never left."""
+    return READY if assigned else PENDING_REVIEW

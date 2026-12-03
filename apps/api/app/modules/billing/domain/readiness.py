@@ -85,6 +85,9 @@ class Readiness:
     billable_count: int
     pending_count: int
     discarded_count: int
+    # What a manager left out of billing. Stated on the closing screen so an
+    # exclusion is never invisible at the moment of approval.
+    discarded_energy_kwh: Decimal
     period_energy_kwh: Decimal
     billable_energy_kwh: Decimal
     aggregate_energy_kwh: Decimal | None
@@ -223,6 +226,9 @@ def evaluate_readiness(
         billable_count=len(billable),
         pending_count=len(pending),
         discarded_count=len(sessions) - len(kept),
+        discarded_energy_kwh=_sum_energy(
+            tuple(item for item in sessions if item.is_discarded)
+        ),
         period_energy_kwh=period_energy,
         billable_energy_kwh=billable_energy,
         aggregate_energy_kwh=aggregate_energy_kwh,

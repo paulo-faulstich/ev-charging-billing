@@ -52,3 +52,19 @@ class SessionRepository(Protocol):
         scope: OrganizationScope,
         card_pk: UUID,
     ) -> ChargingCardView: ...
+
+    async def exclude_session(
+        self,
+        scope: OrganizationScope,
+        session_id: UUID,
+        reason: str,
+        occurred_at: datetime,
+    ) -> SessionView: ...
+
+    async def restore_session(
+        self,
+        scope: OrganizationScope,
+        session_id: UUID,
+        reason: str,
+        occurred_at: datetime,
+    ) -> SessionView: ...
