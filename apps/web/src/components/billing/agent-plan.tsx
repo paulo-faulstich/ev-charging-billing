@@ -237,13 +237,20 @@ function AgentProposalRow({
   const pending = proposal.status === "pending";
   const excludes = proposal.action === "exclude_session";
   const target = excludes ? (proposal.targetSession ?? proposal.session) : proposal.session;
-  const state = pending ? "blocking" : proposal.status === "approved" ? "settled" : "review";
+  const decided = ["approved", "rejected", "stale"].includes(proposal.status);
+  const state = pending
+    ? "blocking"
+    : proposal.status === "approved"
+      ? "settled agent-approved"
+      : proposal.status === "question"
+        ? "review"
+        : `agent-${proposal.status}`;
 
   return (
     <li className={`closing-problem ${state}`}>
       <div className="closing-problem-main">
         <div className="closing-problem-text">
-          <span className="closing-problem-tag">{statusTag(proposal)}</span>
+          {decided ? null : <span className="closing-problem-tag">{statusTag(proposal)}</span>}
           <h3>{headline(proposal)}</h3>
           {target ? <p className="agent-proposal-session">{sessionLine(target, timeZone)}</p> : null}
           <p>{proposal.explanation}</p>
@@ -256,6 +263,28 @@ function AgentProposalRow({
             <p className="closing-problem-step">Your note: {proposal.decisionNote}</p>
           ) : null}
         </div>
+        {decided ? (
+          <div className={`agent-decision ${proposal.status}`}>
+            <span className="agent-decision-pill">
+              <span aria-hidden="true">
+                {proposal.status === "approved" ? "✓" : proposal.status === "rejected" ? "✕" : "!"}
+              </span>
+              {proposal.status === "approved"
+                ? "Approved"
+                : proposal.status === "rejected"
+                  ? "Rejected"
+                  : "Out of date"}
+            </span>
+            {proposal.decidedAt ? (
+              <small>
+                {proposal.decidedByName ? `${proposal.decidedByName} · ` : ""}
+                {formatDay(proposal.decidedAt, timeZone)}, {formatClock(proposal.decidedAt, timeZone)}
+              </small>
+            ) : proposal.status === "stale" ? (
+              <small>The month changed. Ask the agent again.</small>
+            ) : null}
+          </div>
+        ) : null}
         {pending ? (
           <div className="closing-problem-action">
             <button

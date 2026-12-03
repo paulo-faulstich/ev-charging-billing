@@ -4800,7 +4800,67 @@ textarea {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
+}
+
+/* One height for both buttons, without the page-level top margin. */
+.agent-plan .closing-problem-action .primary-dashboard-action,
+.agent-plan .closing-problem-action .closing-secondary {
+  margin-top: 0;
+  min-height: 2.5rem;
+  border-radius: 999px;
+}
+
+/* A decided entry says so where its buttons were. */
+.agent-decision {
+  flex-shrink: 0;
+  display: grid;
+  justify-items: end;
+  gap: 0.3rem;
+  text-align: right;
+}
+
+.agent-decision-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.agent-decision small {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.agent-decision.approved .agent-decision-pill {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.agent-decision.rejected .agent-decision-pill {
+  background: rgb(30 42 68 / 0.07);
+  color: var(--ink-2);
+}
+
+.agent-decision.stale .agent-decision-pill {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.closing-problem.agent-approved {
+  background: linear-gradient(90deg, var(--ok-soft), transparent 70%);
+}
+
+.closing-problem.agent-rejected,
+.closing-problem.agent-stale {
+  border-left-color: var(--line-strong);
+}
+
+.closing-problem.agent-rejected .closing-problem-text {
+  opacity: 0.6;
 }
 
 .agent-plan-meta {
