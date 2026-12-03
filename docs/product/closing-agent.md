@@ -175,7 +175,13 @@ The server checks a plan before any of it reaches the screen. All of it is code.
 The gate checks that what the agent cites is true. It cannot check that the conclusion is
 right. That is what the evaluation is for.
 
-A plan that fails is retried once and then dropped.
+A plan that fails is sent back once, with the gate's reasons, and dropped if it
+fails again. The structural checks (coverage, allowed action, required fields
+pointing at things that exist, hand-backs without actions, explanations, no
+money) run inside the agent's loop, so the evaluation measures the same gate
+the product uses. They were moved forward from step 5 after the `agent-v3`
+dev run, where each model failed one run of thirty on structure, not judgment:
+Haiku proposed an assignment without its `unit_id`, Sonnet left an item out.
 
 ## Audit trail
 

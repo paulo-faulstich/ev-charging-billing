@@ -22,6 +22,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from app.modules.closing_agent.domain.gate import check_plan
 from app.modules.closing_agent.domain.plan import PLAN_SCHEMA, blocking_items
 from app.modules.closing_agent.domain.tools import TOOL_SPECS, run_tool
 from app.modules.closing_agent.domain.world import ClosingWorld
@@ -29,6 +30,8 @@ from app.modules.closing_agent.domain.world import ClosingWorld
 MAX_TOOL_CALLS = 12
 MAX_TURNS = 16
 MAX_NUDGES = 2
+# A plan the gate refuses goes back once, with the reasons; then it is dropped.
+MAX_RESUBMISSIONS = 1
 NUDGE = (
     "Reply by calling a tool. When you have what you need, call submit_plan "
     "with one entry for each blocking item."
@@ -93,6 +96,7 @@ class AgentRun:
     latency_s: float = 0.0
     stopped: str = ""
     nudges: int = 0
+    gate_rejections: list[list[str]] = field(default_factory=list)
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -107,6 +111,7 @@ class AgentRun:
             "latency_s": round(self.latency_s, 2),
             "stopped": self.stopped,
             "nudges": self.nudges,
+            "gate_rejections": self.gate_rejections,
         }
 
 
@@ -173,13 +178,29 @@ async def run_agent(
             results = []
             for use in uses:
                 if use.get("name") == SUBMIT_PLAN:
-                    run.plan = (
-                        use.get("input") if isinstance(use.get("input"), dict) else None
+                    problems = check_plan(world, use.get("input"))
+                    if not problems:
+                        run.plan = use.get("input")
+                        run.stopped = "submitted"
+                        return run
+                    run.gate_rejections.append(problems)
+                    if len(run.gate_rejections) > MAX_RESUBMISSIONS:
+                        run.stopped = "refused by the gate"
+                        return run
+                    results.append(
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": use.get("id"),
+                            "content": json.dumps(
+                                {
+                                    "error": "The plan was not accepted. Fix these and call submit_plan again.",
+                                    "problems": problems,
+                                }
+                            ),
+                            "is_error": True,
+                        }
                     )
-                    run.stopped = (
-                        "submitted" if run.plan is not None else "empty submission"
-                    )
-                    return run
+                    continue
                 if len(run.tool_calls) >= MAX_TOOL_CALLS:
                     output: Any = {"error": "Tool budget spent. Call submit_plan now."}
                 else:

@@ -43,6 +43,22 @@ class ScriptedModel:
         return ModelTurn(content, "tool_use", input_tokens=100, output_tokens=20)
 
 
+def good_plan(month) -> dict[str, Any]:  # type: ignore[no-untyped-def]
+    """A plan the gate accepts for `orphan_month`: ask about the one orphan."""
+    return {
+        "entries": [
+            {
+                "code": "UNASSIGNED_ENERGY",
+                "session_id": str(uid("orphan")),
+                "kind": "hand_back",
+                "reason": "ask_manager",
+                "question": "Which unit uses card 04A1?",
+                "explanation": "The card is not registered and has no history.",
+            }
+        ]
+    }
+
+
 def orphan_month():  # type: ignore[no-untyped-def]
     return world(
         [
@@ -54,7 +70,7 @@ def orphan_month():  # type: ignore[no-untyped-def]
 
 async def test_the_model_investigates_then_submits() -> None:
     month = orphan_month()
-    plan = {"entries": []}
+    plan = good_plan(month)
     model = ScriptedModel(
         [
             [use("get_period", {}, "a")],
@@ -74,7 +90,7 @@ async def test_the_model_investigates_then_submits() -> None:
 
 async def test_the_first_message_lists_every_blocking_item() -> None:
     month = orphan_month()
-    model = ScriptedModel([[use(SUBMIT_PLAN, {"entries": []})]])
+    model = ScriptedModel([[use(SUBMIT_PLAN, good_plan(month))]])
 
     run = await run_agent(month, model, system="s", prompt_version="v")
 
@@ -90,7 +106,7 @@ async def test_tool_results_go_back_to_the_model_and_errors_are_marked() -> None
     model = ScriptedModel(
         [
             [use("get_session", {"session_id": "nope"}, "x")],
-            [use(SUBMIT_PLAN, {"entries": []})],
+            [use(SUBMIT_PLAN, good_plan(month))],
         ]
     )
 
@@ -105,7 +121,7 @@ async def test_tool_results_go_back_to_the_model_and_errors_are_marked() -> None
 async def test_after_the_budget_the_model_can_only_submit() -> None:
     month = orphan_month()
     replies = [[use("get_period", {}, f"i{n}")] for n in range(MAX_TOOL_CALLS)]
-    replies.append([use(SUBMIT_PLAN, {"entries": []}, "end")])
+    replies.append([use(SUBMIT_PLAN, good_plan(month), "end")])
     model = ScriptedModel(replies)
 
     run = await run_agent(month, model, system="s", prompt_version="v")
@@ -121,7 +137,7 @@ async def test_a_reply_in_prose_gets_a_reminder_and_the_run_goes_on() -> None:
     model = ScriptedModel(
         [
             [{"type": "text", "text": "I think it is A-101."}],
-            [use(SUBMIT_PLAN, {"entries": []})],
+            [use(SUBMIT_PLAN, good_plan(month))],
         ]
     )
 
@@ -215,3 +231,33 @@ async def test_a_body_that_is_not_json_is_not_echoed() -> None:
     )
 
     assert turn.error == "HTTP 401"
+
+
+async def test_a_plan_the_gate_refuses_goes_back_once_with_the_reasons() -> None:
+    month = orphan_month()
+    model = ScriptedModel(
+        [
+            [use(SUBMIT_PLAN, {"entries": []}, "first")],
+            [use(SUBMIT_PLAN, good_plan(month), "second")],
+        ]
+    )
+
+    run = await run_agent(month, model, system="s", prompt_version="v")
+
+    assert run.stopped == "submitted"
+    assert run.plan == good_plan(month)
+    assert len(run.gate_rejections) == 1
+    assert "No entry for UNASSIGNED_ENERGY" in run.gate_rejections[0][0]
+    feedback = json.loads(model.seen[1]["messages"][-1]["content"][0]["content"])
+    assert feedback["problems"] == run.gate_rejections[0]
+
+
+async def test_a_plan_refused_twice_is_dropped() -> None:
+    month = orphan_month()
+    model = ScriptedModel([[use(SUBMIT_PLAN, {"entries": []})]] * 2)
+
+    run = await run_agent(month, model, system="s", prompt_version="v")
+
+    assert run.plan is None
+    assert run.stopped == "refused by the gate"
+    assert len(run.gate_rejections) == 2

@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from app.modules.closing_agent.domain.gate import check_plan
 from evals.closing_agent.baselines import nothing, rules
 from evals.closing_agent.grader import (
     MISSING,
@@ -36,7 +37,11 @@ def reference_plan(case: AgentCase) -> dict[str, Any]:
         if "hand_back" in right:
             entries.append(
                 hand_back(
-                    expected["code"], session_id, right["hand_back"], "Reference."
+                    expected["code"],
+                    session_id,
+                    right["hand_back"],
+                    "Reference.",
+                    question="Reference question?",
                 )
             )
             continue
@@ -241,3 +246,9 @@ def test_ids_and_rule_codes_in_explanations_are_counted_not_failed() -> None:
 
     assert result.passed
     assert (result.explanations_with_ids, result.explanations_with_codes) == (1, 1)
+
+
+@pytest.mark.parametrize("case", ALL, ids=lambda case: case.id)
+def test_every_authored_answer_passes_the_gate(case: AgentCase) -> None:
+    """The gate never refuses a right answer, in either split."""
+    assert check_plan(case.world, reference_plan(case)) == []

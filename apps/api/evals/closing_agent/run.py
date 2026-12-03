@@ -125,6 +125,8 @@ def main() -> None:
         latencies: list[float] = []
         calls: list[int] = []
         no_plan = 0
+        sent_back = 0
+        dropped = 0
         for trial in range(1, args.trials + 1):
             for case in cases:
                 run = asyncio.run(
@@ -146,6 +148,8 @@ def main() -> None:
                 latencies.append(run.latency_s)
                 calls.append(len(run.tool_calls))
                 no_plan += run.plan is None
+                sent_back += bool(run.gate_rejections)
+                dropped += run.stopped == "refused by the gate"
                 records.append(
                     {
                         "trial": trial,
@@ -162,6 +166,8 @@ def main() -> None:
         meta.update(
             {
                 "runs_without_plan": no_plan,
+                "plans_sent_back_by_gate": sent_back,
+                "plans_dropped_by_gate": dropped,
                 "cost_usd_total": round(sum(costs), 4) if costs else None,
                 "cost_usd_per_run": round(statistics.mean(costs), 4) if costs else None,
                 "latency_s_p50": round(_percentile(latencies, 0.5), 1)
@@ -203,6 +209,8 @@ def main() -> None:
     print(f"  new findings        {summary.new_findings}")
     for key in (
         "runs_without_plan",
+        "plans_sent_back_by_gate",
+        "plans_dropped_by_gate",
         "cost_usd_per_run",
         "latency_s_p50",
         "latency_s_p95",
