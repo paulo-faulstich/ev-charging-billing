@@ -23,7 +23,9 @@ and the manager approves four of its proposals and is left with one question. Th
 was produced by `claude-haiku-5-5` for this month in the app and is replayed in the recording,
 with the wait cut to a few seconds.
 
-[![Walkthrough of the product and of the closing agent](docs/media/closing-walkthrough.jpg)](docs/media/closing-walkthrough.mp4)
+https://github.com/user-attachments/assets/63824519-35f3-4447-8dfc-9ec84af9f87a
+
+The same video as a file: [docs/media/closing-walkthrough.mp4](docs/media/closing-walkthrough.mp4).
 
 ## The problem
 
