@@ -7,8 +7,8 @@ blocks the monthly closing when the data does not hold up, and issues an invoice
 can be traced back to the source records.
 
 > **Status:** working prototype, runnable locally. Not production software. It started as an
-> entry in an industry challenge run by GoodWe with FIAP and is now maintained as a personal
-> project. All data in this repository is synthetic: the charging sessions follow the format
+> entry in GoodWe's EV charging challenge, where it placed 3rd, and is now maintained as a
+> personal project. All data in this repository is synthetic: the charging sessions follow the format
 > of a real charger export, and the building, units, residents, cards and tariffs are a
 > demonstration scenario. The interface labels imported sessions "Real SEMS+" to tell them
 > apart from simulated ones; in this repository those imports are synthetic files in that
