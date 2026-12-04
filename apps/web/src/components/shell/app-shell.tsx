@@ -155,10 +155,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Where the product comes from, said once and quietly: it sits under
             the navigation so it never competes with the product's own name. */}
         <div className="product-partnership">
-          <span className="product-partner-name">FIAP Challenge</span>
-          <span className="product-partner-cross" aria-hidden="true">
-            ×
-          </span>
           <Image
             src="/brands/goodwe-logo.svg"
             width={74}
