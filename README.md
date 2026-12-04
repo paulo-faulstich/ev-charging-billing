@@ -16,14 +16,14 @@ can be traced back to the source records.
 
 ![Overview of a closed month: energy, assigned sessions, daily consumption and the closing opinion](docs/screenshots/dashboard.png)
 
-Walkthrough of the product on synthetic data, a little under three minutes. The first half is
-July 2026, a month that closed cleanly. The second half is November 2026: the checks block the
+Walkthrough of the product on synthetic data, in two parts and a little over three minutes, with a short card before each block saying what comes next. The first part is
+July 2026, a month that closed cleanly. The second part is November 2026: the checks block the
 closing, the [closing agent](#the-closing-agent-it-proposes-the-manager-approves) investigates,
 and the manager approves four of its proposals and is left with one question. The plan on screen
 was produced by `claude-haiku-5-5` for this month in the app and is replayed in the recording,
 with the wait cut to a few seconds.
 
-https://github.com/user-attachments/assets/63824519-35f3-4447-8dfc-9ec84af9f87a
+https://github.com/user-attachments/assets/0d6e6d5c-57d4-4712-9cb3-1b373210d05f
 
 The same video as a file: [docs/media/closing-walkthrough.mp4](docs/media/closing-walkthrough.mp4).
 

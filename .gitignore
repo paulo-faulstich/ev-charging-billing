@@ -21,3 +21,6 @@ node_modules/
 
 # Sistema
 .DS_Store
+
+# How the walkthrough video is made: scripts, card texts and the raw recording
+video/
