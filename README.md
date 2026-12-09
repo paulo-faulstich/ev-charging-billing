@@ -23,7 +23,7 @@ and the manager approves four of its proposals and is left with one question. Th
 was produced by `claude-haiku-5-5` for this month in the app and is replayed in the recording,
 with the wait cut to a few seconds.
 
-https://github.com/user-attachments/assets/30779c2f-dc2a-4a7f-aff0-af52a8782e81
+https://github.com/user-attachments/assets/094b8b37-e191-4606-8eb1-e38cfbd184f1
 
 The same video as a file: [docs/media/closing-walkthrough.mp4](docs/media/closing-walkthrough.mp4).
 
