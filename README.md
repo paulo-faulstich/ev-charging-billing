@@ -14,7 +14,10 @@ can be traced back to the source records.
 > apart from simulated ones; in this repository those imports are synthetic files in that
 > format.
 
-![Overview of a closed month: energy, assigned sessions, daily consumption and the closing opinion](docs/screenshots/dashboard.png)
+<details>
+<summary><picture><img src="docs/media/demo.svg" width="95%" alt="Expand the EV ChargeOps demo (3:07)"></picture></summary>
+
+https://github.com/user-attachments/assets/27c3d198-1158-4736-9c8b-423810a967d6
 
 Walkthrough of the product on synthetic data, in two parts and a little over three minutes, with a short card before each block saying what comes next. The first part is
 July 2026, a month that closed cleanly. The second part is November 2026: the checks block the
@@ -23,9 +26,9 @@ and the manager approves four of its proposals and is left with one question. Th
 was produced by `claude-haiku-5-5` for this month in the app and is replayed in the recording,
 with the wait cut to a few seconds.
 
-https://github.com/user-attachments/assets/27c3d198-1158-4736-9c8b-423810a967d6
+![Overview of a closed month: energy, assigned sessions, daily consumption and the closing opinion](docs/screenshots/dashboard.png)
 
-The same video as a file: [docs/media/closing-walkthrough.mp4](docs/media/closing-walkthrough.mp4).
+</details>
 
 ## The problem
 
